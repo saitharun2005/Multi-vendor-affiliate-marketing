@@ -1,6 +1,23 @@
-/**
- * Product data model matching backend response
- */
+export interface Deal {
+    id: string;
+    title: string;
+    description?: string;
+    price: string | null;
+    profit_link: string;
+    original_link: string;
+    image_url: string;
+    merchant_url: string; // Store name/domain
+    platform: Platform;
+    posted_by: string | null;
+    deal_type: 'user_direct' | 'user_converted' | 'admin';
+    clicks: number;
+    is_premium: boolean;
+    status: 'pending' | 'approved' | 'rejected';
+    created_at: string;
+}
+
+export type Platform = 'amazon' | 'flipkart' | 'myntra' | 'ajio' | 'meesho' | 'unknown';
+
 export interface ProductData {
     title: string;
     image: string;
@@ -10,22 +27,11 @@ export interface ProductData {
     url: string;
 }
 
-/**
- * Supported e-commerce platforms
- */
-export type Platform = 'amazon' | 'flipkart' | 'myntra' | 'ajio' | 'meesho' | 'unknown';
-
-/**
- * API error response
- */
 export interface ErrorResponse {
     error: string;
     detail?: string;
 }
 
-/**
- * Preview request payload
- */
 export interface PreviewRequest {
     url: string;
 }
