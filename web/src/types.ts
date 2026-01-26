@@ -9,6 +9,7 @@ export interface Deal {
     merchant_url: string; // Store name/domain
     platform: Platform;
     posted_by: string | null;
+    username?: string; // Stored display name of the poster
     deal_type: 'user_direct' | 'user_converted' | 'admin';
     clicks: number;
     is_premium: boolean;

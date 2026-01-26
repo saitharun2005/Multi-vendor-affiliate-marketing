@@ -8,23 +8,39 @@ import { supabase } from '../lib/supabase';
 import type { ProductData } from '../types';
 import { ArrowRight, Loader } from 'lucide-react';
 
+import { generateProfitLink } from '../utils/affiliate';
+
+import { useAuth } from '../contexts/AuthContext';
+
 const PostDeal: React.FC = () => {
     const navigate = useNavigate();
+    const { user } = useAuth(); // Get Firebase user
     const [loading, setLoading] = useState(false);
     const [posting, setPosting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [product, setProduct] = useState<ProductData | null>(null);
+    const [affiliateLink, setAffiliateLink] = useState<string | null>(null);
     const [postedProduct, setPostedProduct] = useState<ProductData | null>(null);
 
     const handleUrlSubmit = async (url: string) => {
         setLoading(true);
         setError(null);
         setProduct(null);
+        setAffiliateLink(null);
         setPostedProduct(null);
 
         try {
             const data = await fetchProductPreview(url);
             setProduct(data);
+
+            // PRE-FETCH: Start generating affiliate link immediately in the background
+            generateProfitLink(data.url)
+                .then(link => {
+                    setAffiliateLink(link);
+                    console.log("Profit link pre-fetched:", link);
+                })
+                .catch(err => console.error("Pre-fetch failed:", err));
+
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to fetch product preview');
         } finally {
@@ -34,27 +50,33 @@ const PostDeal: React.FC = () => {
 
     const handlePostDeal = async () => {
         if (!product) return;
+
+        if (!user) {
+            setError('You must be logged in to post a deal.');
+            // Optional: You could allow them to click a button to go to login
+            return;
+        }
+
         setPosting(true);
 
         try {
-            // 1. Get current user (simple logic for now, assumes anonymous or just saves if allowed)
-            // For MVP without auth, we might just save without user_id or use a default
-            // Checking if user is logged in
-            const { data: { user } } = await supabase.auth.getUser();
+            // Use pre-fetched link if available, otherwise fetch now
+            const profitLink = affiliateLink || await generateProfitLink(product.url);
 
             // 2. Prepare data for 'deals' table
             const { error: insertError } = await supabase
                 .from('deals')
                 .insert({
                     title: product.title,
-                    price: product.price?.toString() || '0', // Storing as text based on schema
-                    profit_link: product.url, // In real app, convert to affiliate link here
+                    price: product.price?.toString() || '0',
+                    profit_link: profitLink, // Use generated affiliate link
                     original_link: product.url,
                     image_url: product.image,
                     merchant_url: product.store,
-                    platform: product.store, // Enum in DB: flipkart, amazon, myntra, other
+                    platform: product.store,
                     description: `Deal found on ${product.store}`,
-                    posted_by: user?.id || null, // Allow null if RLS allows anon inserts
+                    posted_by: user.uid,
+                    username: user.displayName || user.email?.split('@')[0] || 'Anonymous',
                     status: 'pending'
                 });
 
@@ -62,7 +84,7 @@ const PostDeal: React.FC = () => {
 
             // Success
             setPostedProduct(product);
-            setProduct(null); // Clear preview to show success state
+            setProduct(null);
 
             // Optional: Redirect to Verified Deals after short delay
             // setTimeout(() => navigate('/deals'), 2000); 
@@ -74,6 +96,14 @@ const PostDeal: React.FC = () => {
             setPosting(false);
         }
     };
+
+    if (!user && !postedProduct && !product) {
+        // Show login prompt if they haven't started anything or just generally
+        // Actually, better to checks this when they try to submit URL or Post?
+        // Let's just keep the check in handlePostDeal for now, 
+        // but maybe render a message if they are browsing this page?
+        // For now, doing it inside the action as requested.
+    }
 
     if (postedProduct) {
         return (
@@ -124,9 +154,32 @@ const PostDeal: React.FC = () => {
             {product && (
                 <div className="max-w-xl mx-auto animate-fade-in-up">
                     <div className="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-xl space-y-6">
-                        <h3 className="text-lg font-semibold text-center text-gray-300">Preview</h3>
+                        <h3 className="text-lg font-semibold text-center text-gray-300">Preview & Edit</h3>
 
-                        <div className="pointer-events-none opacity-90">
+                        {/* Editable Inputs */}
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-400 mb-1">Title</label>
+                                <input
+                                    type="text"
+                                    value={product.title}
+                                    readOnly
+                                    className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-gray-300 cursor-not-allowed focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-400 mb-1">Price (₹)</label>
+                                <input
+                                    type="number"
+                                    value={product.price || ''}
+                                    readOnly
+                                    className="w-full bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-gray-300 cursor-not-allowed focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="opacity-75 transform scale-95 origin-top">
+                            <p className="text-xs text-gray-500 text-center mb-2">Card Preview</p>
                             <ProductCard product={product} />
                         </div>
 

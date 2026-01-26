@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, Sparkles, ShieldCheck, Zap, Info } from 'lucide-react';
 
 const Home: React.FC = () => {
     return (
@@ -14,18 +14,22 @@ const Home: React.FC = () => {
                 <div className="space-y-4 max-w-3xl mx-auto">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 text-sm font-medium mb-4 backdrop-blur-sm">
                         <Sparkles className="w-3 h-3" />
-                        <span>Discover the best deals online</span>
+                        <span>Community-Driven Deals Platform</span>
                     </div>
 
                     <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
-                        Stop Overpaying. <br />
+                        Discover & Share <br />
                         <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 animate-gradient">
-                            Start Saving.
+                            Shopping Deals
                         </span>
                     </h1>
 
                     <p className="text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
-                        DealDrop tracks prices across Amazon, Flipkart, and major retailers to find you verified discounts and hidden price drops instantly.
+                        DealDrop is a community-driven deals platform where users discover and share shopping deals from popular e-commerce platforms such as Amazon, Flipkart, Myntra, and AJIO.
+                    </p>
+
+                    <p className="text-base text-gray-500 max-w-2xl mx-auto">
+                        Users can submit product links, and DealDrop automatically fetches relevant product details like product name, price, and store to present the deal in a clean and user-friendly format.
                     </p>
 
                     <div className="pt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -41,6 +45,24 @@ const Home: React.FC = () => {
                         >
                             Browse Verified Deals
                         </Link>
+                    </div>
+                </div>
+            </section>
+
+            {/* Affiliate Disclosure Notice */}
+            <section className="max-w-3xl mx-auto">
+                <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-6">
+                    <div className="flex items-start gap-3">
+                        <Info className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+                        <div>
+                            <h3 className="text-white font-semibold mb-2">Affiliate Disclosure</h3>
+                            <p className="text-gray-300 text-sm leading-relaxed">
+                                Some links on DealDrop are affiliate links. This means that if a purchase is made through these links, DealDrop may earn a commission at no additional cost to the buyer. A portion of the commission is shared with users who submit deals.{' '}
+                                <Link to="/affiliate-disclosure" className="text-blue-400 hover:text-blue-300 underline">
+                                    Learn more
+                                </Link>
+                            </p>
+                        </div>
                     </div>
                 </div>
             </section>
