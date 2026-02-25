@@ -1,13 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/core/config/app_config.dart';
 
 final aiRepositoryProvider = Provider((ref) => AIRepository());
 
 class AIRepository {
-  // Use 10.0.2.2 for Android emulator to access localhost
-  // Use localhost for iOS simulator or web
-  final String _baseUrl = 'http://10.0.2.2:8000/api/ai';
+  final String _baseUrl = AppConfig.aiApiUrl;
 
   Future<Map<String, dynamic>> analyzeText(String text) async {
     try {

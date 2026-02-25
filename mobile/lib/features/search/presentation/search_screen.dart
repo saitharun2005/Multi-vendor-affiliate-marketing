@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart'; // Added Import
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/core/config/app_config.dart';
 import 'package:mobile/features/deals/data/deal_model.dart';
 import 'package:mobile/features/deals/presentation/widgets/deal_card.dart';
 import 'package:mobile/features/deals/data/recently_viewed_provider.dart';
@@ -276,8 +277,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Future<void> _fetchSingleDeal(String url) async {
-    // Use Localhost (via ADB Reverse)
-    final uri = Uri.parse('http://10.101.181.188:8000/preview');
+    // Use centralized AppConfig
+    final uri = Uri.parse('${AppConfig.baseUrl}/preview');
 
     try {
       final response = await http
@@ -345,7 +346,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _fetchComparison(String query) async {
     // Comparison Endpoint
-    final uri = Uri.parse('http://10.101.181.188:8000/compare/');
+    final uri = Uri.parse('${AppConfig.baseUrl}/compare/');
 
     try {
       final response = await http
