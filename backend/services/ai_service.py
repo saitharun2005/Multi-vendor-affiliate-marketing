@@ -16,7 +16,7 @@ class AIService:
     """Service for AI-powered product analysis and chat using Google Gemini."""
     
     BASE_URL = "https://generativelanguage.googleapis.com/v1/models"
-    MODEL = "gemini-1.5-flash"
+    MODEL = "gemini-2.0-flash"
 
     @staticmethod
     async def _call_gemini(messages: List[Dict[str, str]]) -> Optional[str]:
