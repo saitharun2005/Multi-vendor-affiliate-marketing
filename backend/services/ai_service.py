@@ -15,7 +15,7 @@ from config import settings
 class AIService:
     """Service for AI-powered product analysis and chat using Google Gemini."""
     
-    BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+    BASE_URL = "https://generativelanguage.googleapis.com/v1/models"
     MODEL = "gemini-1.5-flash"
 
     @staticmethod
@@ -41,7 +41,7 @@ class AIService:
         
         if system_prompt:
             payload["system_instruction"] = {
-                "parts": {"text": system_prompt}
+                "parts": [{"text": system_prompt}]
             }
 
         url = f"{AIService.BASE_URL}/{AIService.MODEL}:generateContent?key={settings.google_api_key}"
