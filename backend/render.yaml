@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: dealdrop-backend
+    env: docker
+    repo: .
+    dockerContext: .
+    dockerfilePath: Dockerfile
+    plan: free # or starter
+    region: singapore # or your preferred region
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: GROK_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: "*" # Or your production frontend URL
+      - key: BREVO_API_KEY
+        sync: false
+      - key: OTP_EXPIRY_MINUTES
+        value: "10"

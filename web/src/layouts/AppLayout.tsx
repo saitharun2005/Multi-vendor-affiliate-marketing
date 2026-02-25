@@ -1,26 +1,26 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, PlusCircle, CheckCircle, User, Gift, LogOut, ChevronDown } from 'lucide-react';
+import { Home, PlusCircle, CheckCircle, User, LogOut, ChevronDown, Heart, Search, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import Magnetic from '../components/Magnetic';
+import { triggerHaptic } from '../utils/haptic';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const AppLayout: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
-
     const isActive = (path: string) => location.pathname === path;
 
-    // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
                 setIsDropdownOpen(false);
             }
         };
-
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
@@ -32,132 +32,154 @@ const AppLayout: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white flex flex-col font-sans selection:bg-purple-500/30">
+        <div className="min-h-screen flex flex-col font-sans bg-gray-50 text-gray-900">
             {/* Navbar */}
-            <nav className="fixed top-0 left-0 right-0 z-50 bg-gray-900/80 backdrop-blur-md border-b border-white/10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center justify-between h-16">
+            <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/90 backdrop-blur">
+                <nav className="max-w-7xl mx-auto h-16 px-4 md:px-6 flex items-center justify-between gap-6">
+                    <Magnetic>
                         <Link to="/" className="flex items-center gap-2 group">
-                            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white font-bold text-xl group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-purple-900/20">
-                                D
+                            <div className="w-9 h-9 rounded-xl bg-gray-900 flex items-center justify-center text-white shadow-sm group-hover:bg-indigo-600 transition-colors">
+                                <Sparkles className="w-4 h-4" />
                             </div>
-                            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
+                            <span className="font-display text-xl font-semibold tracking-tight text-gray-900 hidden sm:block">
                                 DealDrop
                             </span>
                         </Link>
+                    </Magnetic>
 
-                        {/* Desktop Navigation */}
-                        <div className="hidden md:flex items-center gap-1">
-                            <NavLink to="/deals" icon={CheckCircle} label="Deals" active={isActive('/deals')} />
-                            <NavLink to="/post" icon={PlusCircle} label="Post Deal" active={isActive('/post')} />
-                            <NavLink to="/rewards-policy" icon={Gift} label="Rewards" active={isActive('/rewards-policy')} />
+                    {/* Desktop Nav */}
+                    <div className="hidden md:flex items-center gap-1">
+                        <NavLink to="/deals" label="Deals" active={isActive('/deals')} />
+                        <NavLink to="/channels" label="Channels" active={isActive('/channels')} />
+                        <NavLink to="/post" label="Post" active={isActive('/post')} />
+                        <NavLink to="/rewards-policy" label="Rewards" active={isActive('/rewards-policy')} />
+                    </div>
 
-                            {user ? (
-                                <div className="relative" ref={dropdownRef}>
-                                    <button
-                                        onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                        className="flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-300 text-gray-400 hover:text-white hover:bg-white/5"
-                                    >
+                    {/* Search & Actions */}
+                    <div className="flex items-center gap-4 flex-1 justify-end">
+                        <motion.div
+                            initial={false}
+                            animate={{ width: isSearchOpen ? 260 : 40 }}
+                            className="relative h-10 hidden md:flex items-center"
+                        >
+                            <div
+                                className={`absolute inset-0 rounded-full border border-gray-200 bg-white transition-all ${
+                                    isSearchOpen ? 'px-4' : 'w-10 flex items-center justify-center'
+                                }`}
+                            >
+                                <Search
+                                    className="w-4 h-4 text-gray-400 cursor-pointer"
+                                    onClick={() => setIsSearchOpen(!isSearchOpen)}
+                                />
+                                {isSearchOpen && (
+                                    <input
+                                        autoFocus
+                                        placeholder="Search products or deals"
+                                        className="flex-1 bg-transparent border-none focus:ring-0 ml-2 text-sm text-gray-900 placeholder:text-gray-400"
+                                        onBlur={() => setIsSearchOpen(false)}
+                                    />
+                                )}
+                            </div>
+                        </motion.div>
+
+                        {user ? (
+                            <div className="relative" ref={dropdownRef}>
+                                <button
+                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                    className="flex items-center gap-2 pl-1 pr-3 py-1.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 shadow-sm transition-colors"
+                                >
+                                    <div className="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs">
                                         <User className="w-4 h-4" />
-                                        <span>Profile</span>
-                                        <ChevronDown className={`w-4 h-4 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-                                    </button>
+                                    </div>
+                                    <ChevronDown
+                                        className={`w-4 h-4 text-gray-400 transition-transform ${
+                                            isDropdownOpen ? 'rotate-180' : ''
+                                        }`}
+                                    />
+                                </button>
 
+                                <AnimatePresence>
                                     {isDropdownOpen && (
-                                        <div className="absolute right-0 mt-2 w-48 bg-gray-800 border border-white/10 rounded-xl shadow-xl overflow-hidden">
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 8 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: 8 }}
+                                            className="absolute right-0 mt-3 w-56 rounded-2xl bg-white shadow-lg border border-gray-100 p-2 z-50"
+                                        >
+                                            <div className="px-3 py-2 border-b border-gray-100 mb-1">
+                                                <p className="text-[11px] font-medium text-gray-500 uppercase tracking-[0.16em]">
+                                                    Account
+                                                </p>
+                                            </div>
                                             <Link
                                                 to="/profile"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                                className="block px-4 py-3 text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
+                                                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
                                             >
                                                 My Profile
                                             </Link>
                                             <Link
-                                                to="/how-it-works"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                                className="block px-4 py-3 text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
+                                                to="/my-deals"
+                                                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
                                             >
-                                                How It Works
+                                                My Deals
                                             </Link>
                                             <Link
-                                                to="/about"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                                className="block px-4 py-3 text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
+                                                to="/notifications"
+                                                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
                                             >
-                                                About DealDrop
+                                                Notifications
                                             </Link>
-                                            <Link
-                                                to="/contact"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                                className="block px-4 py-3 text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
-                                            >
-                                                Contact
-                                            </Link>
-                                            <div className="border-t border-white/10"></div>
                                             <button
                                                 onClick={handleLogout}
-                                                className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-white/5 transition-colors flex items-center gap-2"
+                                                className="flex items-center w-full px-3 py-2 text-sm font-medium text-rose-500 hover:bg-rose-50 rounded-xl mt-1 border-t border-gray-100 pt-3"
                                             >
-                                                <LogOut className="w-4 h-4" />
-                                                Logout
+                                                <LogOut className="w-4 h-4 mr-2" /> Log out
                                             </button>
-                                        </div>
+                                        </motion.div>
                                     )}
-                                </div>
-                            ) : (
-                                <Link
-                                    to="/login"
-                                    className="flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-300 text-gray-400 hover:text-white hover:bg-white/5"
-                                >
-                                    <User className="w-4 h-4" />
-                                    <span>Login</span>
-                                </Link>
-                            )}
-                        </div>
-
-                        {/* Mobile Menu Button */}
-                        <div className="md:hidden flex items-center gap-4">
-                            {user ? (
-                                <Link to="/profile" className="p-2 rounded-full hover:bg-white/10 transition-colors">
-                                    <User className="w-5 h-5" />
-                                </Link>
-                            ) : (
-                                <Link to="/login" className="p-2 rounded-full hover:bg-white/10 transition-colors">
-                                    <User className="w-5 h-5" />
-                                </Link>
-                            )}
-                        </div>
+                                </AnimatePresence>
+                            </div>
+                        ) : (
+                            <Link
+                                to="/login"
+                                className="px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-medium shadow-sm hover:bg-black transition-colors"
+                            >
+                                Log in
+                            </Link>
+                        )}
                     </div>
-                </div>
-            </nav>
-
-            {/* Mobile Bottom Navigation */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-gray-900/90 backdrop-blur-xl border-t border-white/10 pb-safe">
-                <div className="flex justify-around items-center h-16">
-                    <MobileNavLink to="/" icon={Home} label="Home" active={isActive('/')} />
-                    <MobileNavLink to="/deals" icon={CheckCircle} label="Deals" active={isActive('/deals')} />
-                    <MobileNavLink to="/post" icon={PlusCircle} label="Post" active={isActive('/post')} />
-                    <MobileNavLink to={user ? "/profile" : "/login"} icon={User} label={user ? "Profile" : "Login"} active={isActive('/profile') || isActive('/login')} />
-                </div>
-            </div>
+                </nav>
+            </header>
 
             {/* Main Content */}
-            <main className="flex-1 pt-20 pb-20 md:pb-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+            <main className="flex-1 pt-6 md:pt-8 pb-32 md:pb-16 px-4 md:px-6">
                 <Outlet />
             </main>
 
-            {/* Footer - Minimal Legal Links */}
-            <footer className="py-6 border-t border-white/5 bg-black/20 mt-auto">
-                <div className="max-w-7xl mx-auto px-4 text-center">
-                    <p className="text-gray-500 text-xs">
-                        <Link to="/privacy-policy" className="hover:text-gray-400 transition-colors">Privacy Policy</Link>
-                        {' '}<span className="text-gray-700">|</span>{' '}
-                        <Link to="/terms-and-conditions" className="hover:text-gray-400 transition-colors">Terms</Link>
-                        {' '}<span className="text-gray-700">|</span>{' '}
-                        <Link to="/affiliate-disclosure" className="hover:text-gray-400 transition-colors">Affiliate Disclosure</Link>
+            {/* Mobile Nav */}
+            <div className="md:hidden fixed bottom-6 left-6 right-6 z-50">
+                <div className="glass-strong border-white/50 rounded-[2.5rem] h-20 flex justify-around items-center px-4 shadow-2xl shadow-gray-200">
+                    <MobileNavLink to="/" icon={Home} active={isActive('/')} />
+                    <MobileNavLink to="/deals" icon={CheckCircle} active={isActive('/deals')} />
+                    <MobileNavLink to="/post" icon={PlusCircle} active={isActive('/post')} isMain />
+                    <MobileNavLink to="/watchlist" icon={Heart} active={isActive('/watchlist')} />
+                    <MobileNavLink to="/profile" icon={User} active={isActive('/profile')} />
+                </div>
+            </div>
+
+            {/* Footer */}
+            <footer className="py-10 border-t border-gray-100 bg-white/70">
+                <div className="max-w-7xl mx-auto px-4 md:px-6 text-center space-y-4">
+                    <p className="text-[11px] font-medium text-gray-500 tracking-[0.2em] uppercase">
+                        DealDrop
                     </p>
-                    <p className="text-gray-600 text-xs mt-2">
-                        © {new Date().getFullYear()} DealDrop. All rights reserved.
+                    <div className="flex justify-center gap-6 text-xs md:text-sm font-medium text-gray-500">
+                        <Link to="/privacy-policy" className="hover:text-gray-900 transition-colors">Privacy</Link>
+                        <Link to="/terms-and-conditions" className="hover:text-gray-900 transition-colors">Terms</Link>
+                        <Link to="/affiliate-disclosure" className="hover:text-gray-900 transition-colors">Advertising</Link>
+                    </div>
+                    <p className="text-xs text-gray-400">
+                        ©{new Date().getFullYear()} DealDrop. All rights reserved.
                     </p>
                 </div>
             </footer>
@@ -165,28 +187,42 @@ const AppLayout: React.FC = () => {
     );
 };
 
-const NavLink = ({ to, icon: Icon, label, active }: any) => (
+const NavLink = ({ to, label, active }: any) => (
     <Link
         to={to}
-        className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all duration-300 ${active
-            ? 'bg-white/10 text-white font-medium shadow-inner shadow-white/5'
-            : 'text-gray-400 hover:text-white hover:bg-white/5'
-            }`}
+        className={`relative flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full transition-colors ${
+            active ? 'text-indigo-600' : 'text-gray-500 hover:text-gray-700'
+        }`}
     >
-        <Icon className={`w-4 h-4 ${active ? 'text-purple-400' : ''}`} />
-        <span>{label}</span>
+        {active && (
+            <motion.div
+                layoutId="nav-bg"
+                className="absolute inset-0 bg-indigo-50 rounded-full z-0"
+                transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
+            />
+        )}
+        <span className="relative z-10">{label}</span>
     </Link>
 );
 
-const MobileNavLink = ({ to, icon: Icon, label, active }: any) => (
-    <Link
-        to={to}
-        className={`flex flex-col items-center justify-center w-full h-full gap-1 ${active ? 'text-purple-400' : 'text-gray-500'
-            }`}
-    >
-        <Icon className={`w-5 h-5 ${active ? 'fill-purple-400/20' : ''}`} />
-        <span className="text-[10px] font-medium">{label}</span>
-    </Link>
-);
+const MobileNavLink = ({ to, icon: Icon, active, isMain }: any) => {
+    const handleClick = () => triggerHaptic(true);
+
+    return (
+        <Link
+            to={to}
+            onClick={handleClick}
+            className={`relative flex flex-col items-center justify-center transition-all ${isMain ? 'w-16 h-16 bg-gray-900 rounded-3xl -mt-12 shadow-2xl border-4 border-white' : 'w-12 h-12'}`}
+        >
+            <Icon className={`w-6 h-6 ${isMain ? 'text-white' : active ? 'text-primary' : 'text-gray-400'}`} />
+            {active && !isMain && (
+                <motion.div
+                    layoutId="mobile-dot"
+                    className="absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-primary"
+                />
+            )}
+        </Link>
+    );
+};
 
 export default AppLayout;

@@ -10,9 +10,19 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_key: str
     
+    # Brevo Email Service (formerly Sendinblue)
+    brevo_api_key: str = ""
+    otp_expiry_minutes: int = 10
+    
+    # xAI Grok
+    grok_api_key: str = ""
+    
     # Cache
     cache_ttl: int = 21600  # 6 hours in seconds
     cache_maxsize: int = 1000
+
+    # Price history persistence
+    enable_price_history_db: bool = False
     
     # CORS
     cors_origins: str = "http://localhost:5173"
@@ -26,6 +36,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = False
+        extra = "ignore"
     
     @property
     def cors_origins_list(self) -> List[str]:
@@ -35,3 +46,14 @@ class Settings(BaseSettings):
 
 # Global settings instance
 settings = Settings()
+
+
+# Supabase client helper
+def get_supabase_client():
+    """Get Supabase client instance."""
+    try:
+        from supabase import create_client, Client
+        return create_client(settings.supabase_url, settings.supabase_key)
+    except ImportError:
+        raise ImportError("supabase-py is not installed. Install with: pip install supabase")
+

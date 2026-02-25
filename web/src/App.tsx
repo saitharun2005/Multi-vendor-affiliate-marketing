@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import AppLayout from './layouts/AppLayout';
@@ -7,6 +6,7 @@ import PostDeal from './pages/PostDeal';
 import VerifiedDeals from './pages/VerifiedDeals';
 import PlatformDeals from './pages/PlatformDeals';
 import Profile from './pages/Profile';
+import MyDeals from './pages/MyDeals';
 import EditDeal from './pages/EditDeal';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -17,6 +17,12 @@ import RewardsPolicy from './pages/RewardsPolicy';
 import HowItWorks from './pages/HowItWorks';
 import AboutUs from './pages/AboutUs';
 import Contact from './pages/Contact';
+import Channels from './pages/Channels';
+import ChannelDeals from './pages/ChannelDeals';
+import NotificationsPage from './pages/NotificationsPage';
+import { ProductPage } from './pages/ProductPage';
+import { Watchlist } from './pages/Watchlist';
+import DealDetailPage from './pages/DealDetailPage';
 
 function App() {
     return (
@@ -31,6 +37,7 @@ function App() {
                         <Route path="/deals" element={<VerifiedDeals />} />
                         <Route path="/deals/:platform" element={<PlatformDeals />} />
                         <Route path="/profile" element={<Profile />} />
+                        <Route path="/my-deals" element={<MyDeals />} />
                         <Route path="/edit/:id" element={<EditDeal />} />
                         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                         <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
@@ -39,6 +46,12 @@ function App() {
                         <Route path="/how-it-works" element={<HowItWorks />} />
                         <Route path="/about" element={<AboutUs />} />
                         <Route path="/contact" element={<Contact />} />
+                        <Route path="/channels" element={<Channels />} />
+                        <Route path="/channels/:channelId" element={<ChannelDeals />} />
+                        <Route path="/notifications" element={<NotificationsPage />} />
+                        <Route path="/products/:productId" element={<ProductPage />} />
+                        <Route path="/deal/:dealId" element={<DealDetailPage />} />
+                        <Route path="/watchlist" element={<Watchlist />} />
                     </Route>
                 </Routes>
             </BrowserRouter>

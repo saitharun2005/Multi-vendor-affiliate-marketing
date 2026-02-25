@@ -28,10 +28,10 @@ export default function UrlInput({ onSubmit, isLoading }: UrlInputProps) {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="w-full max-w-2xl mx-auto space-y-4 animate-fade-in text-left">
+        <form onSubmit={handleSubmit} className="w-full max-w-2xl mx-auto space-y-3 animate-fade-in text-left">
             <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Search className="w-5 h-5 text-gray-500 group-focus-within:text-purple-400 transition-colors" />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Search className="w-4 h-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                 </div>
 
                 <input
@@ -40,28 +40,28 @@ export default function UrlInput({ onSubmit, isLoading }: UrlInputProps) {
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="Paste product URL from Amazon, Flipkart, etc."
                     disabled={isLoading}
-                    className="w-full bg-slate-800/50 backdrop-blur-md border border-white/10 rounded-2xl py-4 pl-12 pr-32 text-white placeholder:text-gray-500 focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all shadow-lg text-base"
+                    className="w-full bg-white border border-gray-200 rounded-xl py-2.5 pl-10 pr-24 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all shadow-sm focus:shadow-md text-sm"
                     required
                 />
 
-                <div className="absolute inset-y-0 right-2 flex items-center gap-1">
+                <div className="absolute inset-y-0 right-1.5 flex items-center gap-1">
                     {url ? (
                         <button
                             type="button"
                             onClick={() => setUrl('')}
-                            className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+                            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                             title="Clear"
                         >
-                            <X size={18} />
+                            <X size={16} />
                         </button>
                     ) : (
                         <button
                             type="button"
                             onClick={handlePaste}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/5 rounded-lg transition-all"
+                            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-gray-500 hover:text-gray-800 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-all"
                             title="Paste from clipboard"
                         >
-                            <Clipboard size={14} />
+                            <Clipboard size={12} />
                             <span>Paste</span>
                         </button>
                     )}
@@ -71,17 +71,15 @@ export default function UrlInput({ onSubmit, isLoading }: UrlInputProps) {
             <button
                 type="submit"
                 disabled={isLoading || !url.trim()}
-                className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-purple-900/20 hover:shadow-purple-700/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2 group"
+                className="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl shadow-md shadow-blue-500/20 hover:bg-blue-700 hover:shadow-blue-500/30 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2 group text-sm"
             >
                 {isLoading ? (
                     <>
-                        <Loader2 className="animate-spin" size={20} />
+                        <Loader2 className="animate-spin" size={16} />
                         <span>Fetching Preview...</span>
                     </>
                 ) : (
                     <>
-                        <span>Get Prevention</span>
-                        {/* Typo fix in next step if noticed, actually "Get Preview" is better */}
                         <span>Preview Deal</span>
                     </>
                 )}

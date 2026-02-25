@@ -1,16 +1,20 @@
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import type { Deal, ProductData, Platform } from '../types';
+import type { Deal, Platform } from '../types';
+import { normalizeDeal } from '../utils/deals';
+import { PLATFORM_ORDER, PLATFORM_NAMES } from '../utils/platforms';
 import ProductCard from '../components/ProductCard';
-import { Loader, AlertCircle, Ghost, ChevronRight } from 'lucide-react';
+import { AlertCircle, Ghost } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const VerifiedDeals: React.FC = () => {
     const navigate = useNavigate();
     const [deals, setDeals] = useState<Deal[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [selectedPlatform, setSelectedPlatform] = useState<Platform | 'all'>('all');
+    const [selectedCategory, setSelectedCategory] = useState<'all' | 'mobiles' | 'laptops' | 'tvs' | 'fashion' | 'other'>('all');
 
     useEffect(() => {
         fetchDeals();
@@ -26,11 +30,7 @@ const VerifiedDeals: React.FC = () => {
 
             if (error) throw error;
 
-            const typedDeals = (data || []).map(d => ({
-                ...d,
-                platform: (['amazon', 'flipkart', 'myntra', 'ajio', 'meesho'].includes(d.platform) ? d.platform : 'unknown') as Platform
-            })) as Deal[];
-
+            const typedDeals = (data || []).map((d: any) => normalizeDeal(d));
             setDeals(typedDeals);
         } catch (err: any) {
             console.error('Error fetching deals:', err);
@@ -40,130 +40,145 @@ const VerifiedDeals: React.FC = () => {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (!window.confirm('Are you sure you want to delete this deal?')) return;
-
-        try {
-            const { error } = await supabase.from('deals').delete().eq('id', id);
-            if (error) throw error;
-            // Optimistic update
-            setDeals(deals.filter(d => d.id !== id));
-        } catch (err: any) {
-            console.error('Error deleting deal:', err);
-            alert('Failed to delete deal: ' + err.message);
+    const getDealCategory = (deal: Deal): 'mobiles' | 'laptops' | 'tvs' | 'fashion' | 'other' => {
+        const text = `${deal.title} ${deal.description || ''}`.toLowerCase();
+        if (/(iphone|smart ?phone|android|galaxy|redmi|realme|oneplus|pixel|narzo|note \d|5g phone)/i.test(text)) {
+            return 'mobiles';
         }
+        if (/(laptop|notebook|macbook|ideapad|vivobook|rog|inspiron)/i.test(text)) {
+            return 'laptops';
+        }
+        if (/(smart ?tv|oled tv|qled|led tv|4k tv|television)/i.test(text)) {
+            return 'tvs';
+        }
+        if (/(tshirt|t-shirt|shirt|jeans|dress|kurta|saree|hoodie|sneakers|sandals)/i.test(text)) {
+            return 'fashion';
+        }
+        return 'other';
     };
 
-    // Helper to convert Deal to ProductData for ProductPreview component
-    const dealToProductData = (deal: Deal): ProductData => ({
-        title: deal.title,
-        image: deal.image_url,
-        price: deal.price ? parseFloat(deal.price) : null,
-        currency: 'INR',
-        store: deal.platform,
-        url: deal.profit_link || deal.original_link
-    });
-
-    const platformNames: Record<string, string> = {
-        amazon: 'Amazon',
-        flipkart: 'Flipkart',
-        myntra: 'Myntra',
-        ajio: 'Ajio',
-        meesho: 'Meesho'
-    };
+    const filteredDeals = useMemo(() => {
+        return deals.filter((deal) => {
+            if (selectedPlatform !== 'all' && deal.platform !== selectedPlatform) return false;
+            if (selectedCategory === 'all') return true;
+            return getDealCategory(deal) === selectedCategory;
+        });
+    }, [deals, selectedPlatform, selectedCategory]);
 
     return (
-        <div className="space-y-8 animate-fade-in">
-            <div className="text-left space-y-2">
-                <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-                    Verified Deals
-                    <span className="text-sm font-normal px-3 py-1 bg-green-500/10 text-green-400 rounded-full border border-green-500/20">
-                        {deals.length} Active
-                    </span>
-                </h1>
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-12"
+        >
+            <div className="space-y-8 mb-12">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div className="space-y-3">
+                        <div className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-black uppercase tracking-wider mb-2">
+                            Verified Marketplace
+                        </div>
+                        <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter leading-none uppercase">
+                            All <span className="text-indigo-600">Deals</span>
+                        </h1>
+                        <p className="text-slate-500 font-medium text-lg">Browse our complete collection of verified price drops across all platforms.</p>
+                    </div>
+                    <div className="hidden md:block px-6 py-3 rounded-2xl bg-white border border-gray-100 shadow-sm">
+                        <span className="text-2xl font-black text-indigo-600">{filteredDeals.length}</span>
+                        <span className="ml-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                            {selectedPlatform === 'all' ? 'Live Drops' : `${PLATFORM_NAMES[selectedPlatform as keyof typeof PLATFORM_NAMES] || selectedPlatform} Drops`}
+                        </span>
+                    </div>
+                </div>
+
+                {/* Platform Filter Bar */}
+                <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-none -mx-4 md:-mx-6 px-4 md:px-6">
+                    <button
+                        onClick={() => setSelectedPlatform('all')}
+                        className={`flex-shrink-0 px-6 py-2.5 rounded-full text-xs font-bold transition-all ${selectedPlatform === 'all'
+                            ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+                            : 'bg-white border border-gray-100 text-slate-600 hover:border-indigo-200'
+                            }`}
+                    >
+                        All Deals
+                    </button>
+                    {PLATFORM_ORDER.map((platform) => (
+                        <button
+                            key={platform}
+                            onClick={() => setSelectedPlatform(platform as Platform)}
+                            className={`flex-shrink-0 px-6 py-2.5 rounded-full text-xs font-bold transition-all ${selectedPlatform === platform
+                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+                                : 'bg-white border border-gray-100 text-slate-600 hover:border-indigo-200'
+                                }`}
+                        >
+                            {PLATFORM_NAMES[platform as keyof typeof PLATFORM_NAMES]}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Category Filter Bar (client-side based on deal title) */}
+                <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none -mx-4 md:-mx-6 px-4 md:px-6">
+                    {[
+                        { id: 'all', label: 'All categories' },
+                        { id: 'mobiles', label: 'Mobiles' },
+                        { id: 'laptops', label: 'Laptops' },
+                        { id: 'tvs', label: 'TVs' },
+                        { id: 'fashion', label: 'Fashion' },
+                    ].map((cat) => (
+                        <button
+                            key={cat.id}
+                            onClick={() => setSelectedCategory(cat.id as any)}
+                            className={`flex-shrink-0 px-4 py-2 rounded-full text-[11px] font-medium transition-all ${
+                                selectedCategory === cat.id
+                                    ? 'bg-gray-900 text-white shadow-md'
+                                    : 'bg-white border border-gray-100 text-slate-600 hover:border-gray-200'
+                            }`}
+                        >
+                            {cat.label}
+                        </button>
+                    ))}
+                </div>
             </div>
 
-            {error ? (
-                <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 text-center text-red-400 max-w-lg mx-auto">
-                    <AlertCircle className="w-10 h-10 mx-auto mb-2" />
-                    <p>{error}</p>
+            {loading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    {[...Array(8)].map((_, i) => (
+                        <ProductCard key={`skeleton-${i}`} product={{} as any} isLoading={true} />
+                    ))}
+                </div>
+            ) : error ? (
+                <div className="text-center py-20 bg-rose-50 rounded-[3rem] border border-rose-100 p-12 max-w-2xl mx-auto shadow-2xl shadow-rose-900/5">
+                    <AlertCircle className="w-16 h-16 mx-auto mb-6 text-rose-500 opacity-30" />
+                    <h3 className="text-xl font-black text-rose-900 mb-2 uppercase">Connection Failed</h3>
+                    <p className="text-rose-700 font-medium mb-8">{error}</p>
                     <button
                         onClick={fetchDeals}
-                        className="mt-4 px-4 py-2 bg-red-500/20 rounded-lg hover:bg-red-500/30 transition-colors"
+                        className="px-10 py-4 bg-rose-600 text-white rounded-2xl font-black hover:bg-rose-700 transition-all shadow-xl active:scale-95 text-xs tracking-widest uppercase"
                     >
-                        Retry
+                        Retry Connection
                     </button>
                 </div>
-            ) : loading ? (
-                <div className="flex flex-col items-center justify-center py-20 text-purple-400">
-                    <Loader className="w-10 h-10 animate-spin mb-4" />
-                    <p>Loading best deals...</p>
-                </div>
-            ) : deals.length === 0 ? (
-                <div className="text-center py-20 text-gray-500 space-y-4">
-                    <Ghost className="w-16 h-16 mx-auto opacity-50" />
-                    <h3 className="text-xl font-semibold">No deals found yet</h3>
-                    <p>Be the first to post a deal!</p>
-                    <a href="/post" className="inline-block mt-4 px-6 py-3 bg-purple-600 rounded-xl text-white font-medium hover:bg-purple-700 transition">
-                        Post a Deal
-                    </a>
+            ) : filteredDeals.length === 0 ? (
+                <div className="text-center py-40 space-y-6">
+                    <Ghost className="w-20 h-20 mx-auto opacity-10 text-gray-400" />
+                    <h3 className="text-2xl font-black text-slate-900 uppercase">
+                        {selectedPlatform === 'all' ? 'The Feed is Empty' : `No ${PLATFORM_NAMES[selectedPlatform as keyof typeof PLATFORM_NAMES]} Drops`}
+                    </h3>
+                    <p className="text-gray-500 font-medium max-w-xs mx-auto">Be the first to hunt down a deal and share it with the community!</p>
+                    <button
+                        onClick={() => navigate('/post')}
+                        className="inline-block px-10 py-4 bg-slate-900 rounded-2xl text-white font-black hover:bg-indigo-600 transition-all shadow-2xl active:scale-95 text-xs tracking-widest uppercase"
+                    >
+                        Start the Hunt
+                    </button>
                 </div>
             ) : (
-                <div className="space-y-12 pb-12">
-                    {(['amazon', 'flipkart', 'myntra', 'ajio', 'meesho'] as const).map((platform) => {
-                        const allPlatformDeals = deals.filter(d => d.platform === platform);
-                        if (allPlatformDeals.length === 0) return null;
-
-                        // Show only last 3 deals on this page
-                        const displayDeals = allPlatformDeals.slice(0, 3);
-
-                        // Colors for decoration
-                        const platformColors: Record<string, string> = {
-                            amazon: 'from-orange-400 to-yellow-500',
-                            flipkart: 'from-blue-400 to-blue-600',
-                            myntra: 'from-pink-500 to-red-500',
-                            ajio: 'from-gray-700 to-black',
-                            meesho: 'from-pink-400 to-purple-500'
-                        };
-
-                        return (
-                            <div key={platform} className="space-y-4">
-                                <div className="flex items-center justify-between px-2">
-                                    <div className="flex items-center gap-3">
-                                        {/* Simplified Header: Just Text as requested */}
-                                        <div className={`w-1 h-8 rounded-full bg-gradient-to-b ${platformColors[platform] || 'from-gray-500 to-white'}`}></div>
-                                        <h2 className="text-2xl font-bold text-white tracking-wide">
-                                            New {platformNames[platform]} Deals
-                                        </h2>
-                                    </div>
-
-                                    <button
-                                        onClick={() => navigate(`/deals/${platform}`)}
-                                        className="flex items-center gap-1 text-sm font-semibold text-purple-400 hover:text-purple-300 transition-colors px-3 py-1.5 rounded-lg hover:bg-purple-500/10"
-                                    >
-                                        View All ({allPlatformDeals.length}) <ChevronRight size={16} />
-                                    </button>
-                                </div>
-
-                                {/* Simple grid/flex row for 3 items. Using flex wrap or simple grid for 3 items max.
-                                    User said "keep three in a row" previously. */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                    {displayDeals.map((deal) => (
-                                        <div key={deal.id} className="h-full">
-                                            <ProductCard
-                                                product={dealToProductData(deal)}
-                                                onDelete={() => handleDelete(deal.id)}
-                                                onEdit={() => window.location.href = `/edit/${deal.id}`}
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        );
-                    })}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    {filteredDeals.map((deal, idx) => (
+                        <ProductCard key={deal.id} product={deal} index={idx} />
+                    ))}
                 </div>
             )}
-        </div>
+        </motion.div>
     );
 };
 

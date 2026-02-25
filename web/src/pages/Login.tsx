@@ -115,29 +115,31 @@ export default function Login() {
     }
 
     return (
-        <div className="min-h-screen flex relative overflow-hidden">
-            {/* Background Gradient */}
-            <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900" />
+        <div className="min-h-screen flex relative overflow-hidden bg-white">
+            {/* Background Decoration */}
+            <div className="absolute inset-0 bg-white" />
+            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-50 rounded-full blur-[100px] -z-10 opacity-60" />
+            <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-50 rounded-full blur-[100px] -z-10 opacity-60" />
 
             {/* Left Side - Typography */}
             <motion.div
                 initial={{ opacity: 0, x: -50 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.8 }}
-                className="hidden lg:flex lg:w-1/2 relative items-center justify-center p-12"
+                className="hidden lg:flex lg:w-1/2 relative items-center justify-center p-12 bg-gray-50 border-r border-gray-100"
             >
                 <div className="relative max-w-lg">
                     <motion.h1
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.3 }}
-                        className="text-7xl font-black mb-6 leading-tight"
+                        className="text-7xl font-black mb-6 leading-tight text-gray-900"
                     >
-                        <span className="bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
                             Find Amazing
                         </span>
                         <br />
-                        <span className="text-white">
+                        <span className="text-gray-900">
                             Deals Daily
                         </span>
                     </motion.h1>
@@ -146,7 +148,7 @@ export default function Login() {
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.5 }}
-                        className="text-2xl text-gray-300 mb-8 font-light"
+                        className="text-2xl text-gray-500 mb-8 font-light"
                     >
                         Save big on your favorite products from top e-commerce platforms
                     </motion.p>
@@ -161,16 +163,16 @@ export default function Login() {
                     transition={{ duration: 0.5, delay: 0.2 }}
                     className="w-full max-w-md"
                 >
-                    <div className="glass rounded-3xl p-8 shadow-2xl">
+                    <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
                         <div className="text-center mb-8">
-                            <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent mb-2">
+                            <h1 className="text-4xl font-bold text-gray-900 mb-2">
                                 Welcome Back
                             </h1>
-                            <p className="text-gray-400">Sign in to continue to DealDrop</p>
+                            <p className="text-gray-500">Sign in to continue to DealDrop</p>
                         </div>
 
                         {error && (
-                            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/50 rounded-xl text-red-400 text-sm">
+                            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm">
                                 {error}
                             </div>
                         )}
@@ -179,21 +181,21 @@ export default function Login() {
                             <button
                                 onClick={handleGoogleLogin}
                                 disabled={loading || authLoading}
-                                className="w-full py-4 px-6 bg-white text-gray-900 hover:bg-gray-100 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full py-4 px-6 bg-white border border-gray-200 text-gray-900 hover:bg-gray-50 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
                                 Sign in with Google
                             </button>
 
                             <div className="relative flex items-center gap-4 py-2">
-                                <div className="h-px bg-white/10 flex-1" />
-                                <span className="text-gray-500 text-sm">OR</span>
-                                <div className="h-px bg-white/10 flex-1" />
+                                <div className="h-px bg-gray-200 flex-1" />
+                                <span className="text-gray-400 text-sm">OR</span>
+                                <div className="h-px bg-gray-200 flex-1" />
                             </div>
 
                             <form onSubmit={handleEmailLogin} className="space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Email Address
                                     </label>
                                     <div className="relative">
@@ -207,7 +209,7 @@ export default function Login() {
                                             }}
                                             required
                                             placeholder="you@example.com"
-                                            className="w-full pl-12 pr-4 py-4 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-white placeholder-gray-500 transition-all"
+                                            className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400 transition-all"
                                         />
                                     </div>
                                 </div>
@@ -217,7 +219,7 @@ export default function Login() {
                                     whileTap={{ scale: 0.98 }}
                                     type="submit"
                                     disabled={loading || authLoading}
-                                    className="w-full py-4 px-6 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {loading ? 'Sending Link...' : 'Send Login Link'}
                                     <ArrowRight className="w-5 h-5" />
@@ -226,9 +228,9 @@ export default function Login() {
                         </div>
 
                         <div className="mt-8 text-center">
-                            <p className="text-gray-400">
+                            <p className="text-gray-500">
                                 Don't have an account?{' '}
-                                <Link to="/signup" className="text-purple-400 hover:text-purple-300 font-semibold transition-colors">
+                                <Link to="/signup" className="text-blue-600 hover:text-blue-700 font-semibold transition-colors">
                                     Sign up
                                 </Link>
                             </p>

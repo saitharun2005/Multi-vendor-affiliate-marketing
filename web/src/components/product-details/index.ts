@@ -1,0 +1,9 @@
+export { AmazonProductDetail } from './AmazonProductDetail';
+export { AjioProductDetail } from './AjioProductDetail';
+export { CromaProductDetail } from './CromaProductDetail';
+export { FlipkartProductDetail } from './FlipkartProductDetail';
+export { MeeshoProductDetail } from './MeeshoProductDetail';
+export { MyntraProductDetail } from './MyntraProductDetail';
+export { NykaaProductDetail } from './NykaaProductDetail';
+export { RelianceDigitalProductDetail } from './RelianceDigitalProductDetail';
+export { TataCliqProductDetail } from './TataCliqProductDetail';
