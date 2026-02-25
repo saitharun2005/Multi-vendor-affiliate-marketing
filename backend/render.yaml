@@ -2,7 +2,6 @@ services:
   - type: web
     name: dealdrop-backend
     env: docker
-    repo: .
     dockerContext: .
     dockerfilePath: Dockerfile
     plan: free # or starter
