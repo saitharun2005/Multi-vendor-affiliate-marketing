@@ -42,11 +42,14 @@ class AIService:
                     headers=headers,
                     json=payload
                 )
-                response.raise_for_status()
+                if response.status_code != 200:
+                    print(f"Grok API Error: {response.status_code} - {response.text}")
+                    return None
+                
                 data = response.json()
                 return data["choices"][0]["message"]["content"]
             except Exception as e:
-                print(f"Error calling Grok API: {e}")
+                print(f"Exception during Grok API call: {e}")
                 return None
 
     @staticmethod
