@@ -10,7 +10,7 @@ This service handles:
 import json
 import httpx
 from typing import Optional, List, Dict, Any
-from backend.config import settings
+from config import settings
 
 class AIService:
     """Service for AI-powered product analysis and chat."""
