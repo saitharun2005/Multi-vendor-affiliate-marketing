@@ -50,7 +50,7 @@ class GrokChatNotifier extends StateNotifier<GrokChatState> {
     state = state.copyWith(
       messages: [
         ChatMessage(
-          text: "Hi! I'm Grok, your Dealdrop assistant. How can I help you find the best deals today?",
+          text: "Hi! I'm Grok, your Dealdrop assistant (now powered by Gemini). How can I help you find the best deals today?",
           isUser: false,
         ),
       ],

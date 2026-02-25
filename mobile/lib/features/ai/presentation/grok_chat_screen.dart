@@ -69,7 +69,7 @@ class _GrokChatScreenState extends ConsumerState<GrokChatScreen> {
                   ),
                 ),
                 Text(
-                  'Powered by xAI',
+                  'Powered by Google Gemini',
                   style: GoogleFonts.roboto(
                     color: Colors.white60,
                     fontSize: 10,
