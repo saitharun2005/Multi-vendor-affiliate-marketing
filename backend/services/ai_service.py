@@ -15,8 +15,8 @@ from config import settings
 class AIService:
     """Service for AI-powered product analysis and chat."""
     
-    BASE_URL = "https://api.xai.ai/v1"
-    MODEL = "grok-beta" # Using grok-beta as it's common for API access
+    BASE_URL = "https://api.x.ai/v1"
+    MODEL = "grok-4-latest" # Using the latest grok-4 model
 
     @staticmethod
     async def _call_grok(messages: List[Dict[str, str]]) -> Optional[str]:
