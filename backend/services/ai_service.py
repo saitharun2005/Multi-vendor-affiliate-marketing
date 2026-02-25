@@ -24,26 +24,33 @@ class AIService:
         if not settings.google_api_key:
             return "Google API key not configured. Please add it to your environment."
 
-        # Map OpenAI-style messages to Gemini format
-        # Gemini uses 'system_instruction' for system prompts and 'contents' for history
+        # Extract system prompt and build chat history
         system_prompt = next((m["content"] for m in messages if m["role"] == "system"), None)
-        chat_contents = [
-            {
+        
+        chat_contents = []
+        
+        # Inject system prompt as the first user message (compatible with v1 stable API)
+        if system_prompt:
+            chat_contents.append({
+                "role": "user",
+                "parts": [{"text": f"[Instructions]: {system_prompt}"}]
+            })
+            # Add a model acknowledgment to keep conversation valid
+            chat_contents.append({
+                "role": "model",
+                "parts": [{"text": "Understood! I'll follow those instructions."}]
+            })
+        
+        # Add actual conversation messages
+        for m in messages:
+            if m["role"] == "system":
+                continue
+            chat_contents.append({
                 "role": "model" if m["role"] == "assistant" else "user",
                 "parts": [{"text": m["content"]}]
-            }
-            for m in messages if m["role"] != "system"
-        ]
+            })
 
-        payload = {
-            "contents": chat_contents
-        }
-        
-        if system_prompt:
-            payload["system_instruction"] = {
-                "parts": [{"text": system_prompt}]
-            }
-
+        payload = {"contents": chat_contents}
         url = f"{AIService.BASE_URL}/{AIService.MODEL}:generateContent?key={settings.google_api_key}"
 
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -58,7 +65,6 @@ class AIService:
                     return None
                 
                 data = response.json()
-                # Extract text from Gemini response structure: candidates[0].content.parts[0].text
                 return data["candidates"][0]["content"]["parts"][0]["text"]
             except Exception as e:
                 print(f"Exception during Gemini API call: {e}")
