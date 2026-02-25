@@ -13,55 +13,61 @@ from typing import Optional, List, Dict, Any
 from config import settings
 
 class AIService:
-    """Service for AI-powered product analysis and chat."""
+    """Service for AI-powered product analysis and chat using Google Gemini."""
     
-    BASE_URL = "https://api.x.ai/v1"
-    MODEL = "grok-4-latest" # Using the latest grok-4 model
+    BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+    MODEL = "gemini-1.5-flash"
 
     @staticmethod
-    async def _call_grok(messages: List[Dict[str, str]]) -> Optional[str]:
-        """Base method to call xAI API."""
-        if not settings.grok_api_key:
-            return "Grok API key not configured. Please add it to your environment."
+    async def _call_gemini(messages: List[Dict[str, str]]) -> Optional[str]:
+        """Base method to call Google Gemini API."""
+        if not settings.google_api_key:
+            return "Google API key not configured. Please add it to your environment."
 
-        headers = {
-            "Authorization": f"Bearer {settings.grok_api_key}",
-            "Content-Type": "application/json"
+        # Map OpenAI-style messages to Gemini format
+        # Gemini uses 'system_instruction' for system prompts and 'contents' for history
+        system_prompt = next((m["content"] for m in messages if m["role"] == "system"), None)
+        chat_contents = [
+            {
+                "role": "model" if m["role"] == "assistant" else "user",
+                "parts": [{"text": m["content"]}]
+            }
+            for m in messages if m["role"] != "system"
+        ]
+
+        payload = {
+            "contents": chat_contents
         }
         
-        payload = {
-            "model": AIService.MODEL,
-            "messages": messages,
-            "temperature": 0.2
-        }
+        if system_prompt:
+            payload["system_instruction"] = {
+                "parts": {"text": system_prompt}
+            }
+
+        url = f"{AIService.BASE_URL}/{AIService.MODEL}:generateContent?key={settings.google_api_key}"
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             try:
                 response = await client.post(
-                    f"{AIService.BASE_URL}/chat/completions",
-                    headers=headers,
+                    url,
+                    headers={"Content-Type": "application/json"},
                     json=payload
                 )
                 if response.status_code != 200:
-                    print(f"Grok API Error: {response.status_code} - {response.text}")
+                    print(f"Gemini API Error: {response.status_code} - {response.text}")
                     return None
                 
                 data = response.json()
-                return data["choices"][0]["message"]["content"]
+                # Extract text from Gemini response structure: candidates[0].content.parts[0].text
+                return data["candidates"][0]["content"]["parts"][0]["text"]
             except Exception as e:
-                print(f"Exception during Grok API call: {e}")
+                print(f"Exception during Gemini API call: {e}")
                 return None
 
     @staticmethod
     async def parse_product_text(text: str) -> Dict[str, Any]:
         """
-        Parse a long paragraph to extract product details.
-        
-        Args:
-            text: Unstructured paragraph about a product
-            
-        Returns:
-            Structured dictionary with product_name, price_range, colors, categories, etc.
+        Parse a long paragraph to extract product details using Gemini.
         """
         system_prompt = (
             "You are a shopping assistant for Dealdrop. "
@@ -76,15 +82,19 @@ class AIService:
             {"role": "user", "content": f"Extract details from this text: {text}"}
         ]
         
-        response = await AIService._call_grok(messages)
+        response = await AIService._call_gemini(messages)
         if not response:
             return {}
 
         try:
             # Clean response in case there's markdown code blocks
             clean_json = response.strip()
-            if clean_json.startswith("```json"):
-                clean_json = clean_json.replace("```json", "").replace("```", "").strip()
+            if "```" in clean_json:
+                # More robust cleaning for Gemini which often uses blocks
+                import re
+                match = re.search(r'\{.*\}', clean_json, re.DOTALL)
+                if match:
+                    clean_json = match.group(0)
             return json.loads(clean_json)
         except json.JSONDecodeError:
             print(f"Failed to parse JSON from AI: {response}")
@@ -93,10 +103,10 @@ class AIService:
     @staticmethod
     async def chat_with_context(query: str, products_context: List[Dict[str, Any]]) -> str:
         """
-        Chat with Grok using retrieved product data as context.
+        Chat with Gemini using retrieved product data as context.
         """
         system_prompt = (
-            "You are Grok, the Dealdrop AI assistant. "
+            "You are Grok, the Dealdrop AI assistant (Powered by Gemini). "
             "Use the provided product list to answer the user's query. "
             "Be concise, helpful, and highlight the best deals. "
             "Available products: " + json.dumps(products_context)
@@ -107,5 +117,5 @@ class AIService:
             {"role": "user", "content": query}
         ]
         
-        response = await AIService._call_grok(messages)
+        response = await AIService._call_gemini(messages)
         return response or "I'm sorry, I'm having trouble connecting to my brain right now."

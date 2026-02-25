@@ -14,8 +14,11 @@ class Settings(BaseSettings):
     brevo_api_key: str = ""
     otp_expiry_minutes: int = 10
     
-    # xAI Grok
+    # xAI Grok (Legacy)
     grok_api_key: str = ""
+    
+    # Google Gemini
+    google_api_key: str = ""
     
     # Cache
     cache_ttl: int = 21600  # 6 hours in seconds

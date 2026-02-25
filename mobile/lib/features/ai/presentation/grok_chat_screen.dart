@@ -122,7 +122,9 @@ class _GrokChatScreenState extends ConsumerState<GrokChatScreen> {
           message.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
         Container(
-          maxWidth: MediaQuery.of(context).size.width * 0.75,
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.75,
+          ),
           margin: const EdgeInsets.symmetric(vertical: 8),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
