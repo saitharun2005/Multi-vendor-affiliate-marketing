@@ -1,16 +1,11 @@
-"""
-AI API Routes
+"""AI API Routes."""
 
-Exposes AI-powered features:
-- Text-to-product analysis
-- Smart shopping chat
-"""
-
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 
 from services.ai_service import AIService
+from services.ai_shopping_service import AIShoppingService
 from config import get_supabase_client
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -28,6 +23,14 @@ class AIChatRequest(BaseModel):
     category: Optional[str] = None
     min_price: Optional[float] = None
     max_price: Optional[float] = None
+    limit: int = Field(default=8, ge=1, le=20)
+    strict_filters: bool = False
+    allow_web_fallback: bool = True
+
+
+class ChatOptionsResponse(BaseModel):
+    categories: List[str]
+    brands: List[str]
 
 # ============================================
 # ROUTES
@@ -50,81 +53,22 @@ async def analyze_product_text(request: AnalyzeTextRequest):
 @router.post("/chat")
 async def ai_chat(request: AIChatRequest):
     """
-    Smart chat that searches Dealdrop database for matching products.
+    Filter-first smart shopping chat:
+    1) Search database
+    2) Relax filters if needed
+    3) Fallback to web search
     """
     supabase = get_supabase_client()
-    
-    # 1. Start with base query builder
-    query_builder = supabase.table('products').select('*, product_stores(*)')
-    
-    # 2. Apply filters if provided by AI or user selection
-    if request.category:
-        query_builder = query_builder.eq('category', request.category.lower())
-    
-    if request.brand:
-        query_builder = query_builder.ilike('brand', f"%{request.brand}%")
-    
-    # Text search on query
-    if request.query and len(request.query) > 2:
-        query_builder = query_builder.ilike('normalized_title', f"%{request.query.lower()}%")
-    
-    # Execute search
-    result = query_builder.limit(5).execute()
-    products = result.data or []
-    
-    # 3. Filter by price if needed (offline after join if necessary, or simple range)
-    filtered_products = []
-    for p in products:
-        best_price = None
-        stores = p.get('product_stores', [])
-        if stores:
-            prices = [s['current_price'] for s in stores if s['current_price'] is not None]
-            if prices:
-                best_price = min(prices)
-        
-        p['best_price'] = best_price
-        
-        # Apply price filters
-        if request.min_price and (best_price is None or best_price < request.min_price):
-            continue
-        if request.max_price and (best_price is None or best_price > request.max_price):
-            continue
-            
-        filtered_products.append(p)
+    return await AIShoppingService.run_chat(supabase, request.model_dump())
 
-    # 4. Get response from Grok with this context
-    # Prepare concise context for AI
-    ai_context = []
-    deal_results = []
-    
-    for p in filtered_products:
-        # Map to Deal model format for frontend
-        deal = {
-            "id": p['id'],
-            "title": p['title'],
-            "price": str(p['best_price']) if p['best_price'] else "Price N/A",
-            "profit_link": p.get('product_stores', [{}])[0].get('url', ''), # Fallback to first store URL
-            "image_url": p.get('primary_image', ''),
-            "platform": p.get('product_stores', [{}])[0].get('platform', 'other'),
-            "is_premium": False
-        }
-        deal_results.append(deal)
-        
-        if len(ai_context) < 3:
-            ai_context.append({
-                "title": p['title'],
-                "price": deal['price'],
-                "brand": p.get('brand'),
-                "category": p.get('category')
-            })
 
-    response_text = await AIService.chat_with_context(request.query, ai_context)
-    
-    return {
-        "success": True,
-        "response": response_text,
-        "products": deal_results
-    }
+@router.get("/options", response_model=ChatOptionsResponse)
+async def get_chat_options():
+    """
+    Return available category/brand options for filter UIs.
+    """
+    supabase = get_supabase_client()
+    return AIShoppingService.get_chat_options(supabase)
 
 @router.post("/analyze-and-search")
 async def analyze_and_search(request: AnalyzeTextRequest):
@@ -140,7 +84,7 @@ async def analyze_and_search(request: AnalyzeTextRequest):
         brand=extracted.get("brand"),
         category=extracted.get("categories")[0] if extracted.get("categories") else None,
         min_price=extracted.get("min_price"),
-        max_price=extracted.get("max_price")
+        max_price=extracted.get("max_price"),
     )
-    
+
     return await ai_chat(chat_request)

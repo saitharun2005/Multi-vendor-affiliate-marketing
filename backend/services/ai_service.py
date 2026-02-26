@@ -28,7 +28,7 @@ class AIService:
     async def _call_gemini(messages: List[Dict[str, str]]) -> Optional[str]:
         """Base method to call Google Gemini API using the official SDK."""
         if not settings.google_api_key:
-            return "Google API key not configured. Please add it to your environment."
+            return None
 
         try:
             client = AIService._get_client()
@@ -55,6 +55,33 @@ class AIService:
         except Exception as e:
             print(f"Exception during Gemini API call: {e}")
             return None
+
+    @staticmethod
+    def _rule_based_reply(query: str, products_context: List[Dict[str, Any]]) -> str:
+        """Deterministic fallback reply used when LLM is unavailable."""
+        if not products_context:
+            return (
+                "I could not find matching products right now. Try changing brand/category "
+                "or broadening your price range."
+            )
+
+        top = products_context[0]
+        title = top.get("title") or "a matching product"
+        price = top.get("price") or "N/A"
+        platform = top.get("platform") or "multiple stores"
+        source = top.get("source") or "database"
+
+        total = len(products_context)
+        if total == 1:
+            return (
+                f"I found 1 match for '{query}'. Best option: {title} at {price} "
+                f"from {platform} ({source})."
+            )
+
+        return (
+            f"I found {total} matches for '{query}'. The top result is {title} at {price} "
+            f"from {platform} ({source}). You can refine with brand or price filters."
+        )
 
     @staticmethod
     async def parse_product_text(text: str) -> Dict[str, Any]:
@@ -107,4 +134,4 @@ class AIService:
         ]
 
         response = await AIService._call_gemini(messages)
-        return response or "I'm sorry, I'm having trouble connecting to my brain right now."
+        return response or AIService._rule_based_reply(query, products_context)
