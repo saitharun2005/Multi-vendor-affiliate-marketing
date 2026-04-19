@@ -7,6 +7,8 @@ import 'package:mobile/features/channels/data/channel_model.dart';
 import 'package:mobile/features/channels/data/channels_repository.dart';
 import 'package:mobile/features/channels/presentation/create_channel_screen.dart';
 import 'package:mobile/features/channels/presentation/channel_detail_screen.dart';
+import 'package:mobile/features/deals/data/deal_model.dart';
+import 'package:mobile/features/deals/presentation/widgets/deal_card.dart';
 
 class ChannelsScreen extends ConsumerStatefulWidget {
   const ChannelsScreen({super.key});
@@ -18,7 +20,10 @@ class ChannelsScreen extends ConsumerStatefulWidget {
 class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
   List<Channel> _allChannels = [];
   List<Channel> _subscribedChannels = [];
+  Channel? _selectedSubscribedChannel;
+  List<Deal> _feedDeals = [];
   bool _loading = true;
+  bool _loadingFeed = false;
   String? _error;
   String _userId = '';
 
@@ -49,11 +54,47 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
         _subscribedChannels = subscribed;
         _loading = false;
       });
+      await _loadFeedDeals();
     } catch (e) {
-      setState(() {
-        _error = e.toString();
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadFeedDeals() async {
+    if (_userId.isEmpty && _selectedSubscribedChannel == null) return;
+    
+    setState(() {
+      _loadingFeed = true;
+    });
+
+    try {
+      final repo = ref.read(channelsRepositoryProvider);
+      List<Deal> deals = [];
+      if (_selectedSubscribedChannel == null) {
+        if (_userId.isNotEmpty) {
+          deals = await repo.getSubscribedChannelDeals(_userId);
+        }
+      } else {
+        deals = await repo.getChannelDeals(_selectedSubscribedChannel!.id);
+      }
+      
+      if (mounted) {
+        setState(() {
+          _feedDeals = deals;
+          _loadingFeed = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loadingFeed = false;
+        });
+      }
     }
   }
 
@@ -102,6 +143,135 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
         );
       }
     }
+  }
+
+  void _showExploreModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141B2D),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.5,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Explore Channels',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white54),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _allChannels.length,
+                    itemBuilder: (context, index) {
+                      final ch = _allChannels[index];
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        leading: CircleAvatar(
+                          backgroundColor: AppTheme.primaryBlue.withOpacity(0.2),
+                          backgroundImage: ch.avatarUrl != null &&
+                                  ch.avatarUrl!.isNotEmpty
+                              ? NetworkImage(ch.avatarUrl!)
+                              : null,
+                          child: ch.avatarUrl == null || ch.avatarUrl!.isEmpty
+                              ? Text(
+                                  ch.name.isNotEmpty
+                                      ? ch.name.substring(0, 1).toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    color: AppTheme.primaryBlue,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        title: Text(
+                          ch.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        trailing: ch.isSubscribed
+                            ? TextButton(
+                                onPressed: () {
+                                  _unsubscribe(ch);
+                                  Navigator.pop(context);
+                                },
+                                child: const Text(
+                                  'Unsubscribe',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              )
+                            : FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.primaryBlue.withOpacity(0.2),
+                                  foregroundColor: AppTheme.primaryBlue,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                onPressed: () {
+                                  _subscribe(ch);
+                                  Navigator.pop(context);
+                                },
+                                child: const Text('Subscribe'),
+                              ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ChannelDetailScreen(
+                                channelId: ch.id,
+                                channelName: ch.name,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -162,6 +332,15 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _showExploreModal(context),
+                          icon: const Icon(Icons.explore_rounded, color: AppTheme.primaryBlue, size: 20),
+                          label: const Text('Explore', style: TextStyle(color: AppTheme.primaryBlue, fontWeight: FontWeight.bold)),
+                          style: TextButton.styleFrom(
+                            backgroundColor: AppTheme.primaryBlue.withOpacity(0.15),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                           ),
                         ),
                         if (_userId.isNotEmpty)
@@ -231,229 +410,178 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
                         ),
                       ),
                     ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final ch = _subscribedChannels[index];
-                            return _ChannelTile(
-                              channel: ch,
-                              isSubscribed: true,
-                              onSubscribe: () => _subscribe(ch),
-                              onUnsubscribe: () => _unsubscribe(ch),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ChannelDetailScreen(
-                                    channelId: ch.id,
-                                    channelName: ch.name,
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 84,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _subscribedChannels.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == 0) {
+                              // "All" option
+                              final isSelected = _selectedSubscribedChannel == null;
+                              return GestureDetector(
+                                onTap: () {
+                                  if (!isSelected) {
+                                    setState(() => _selectedSubscribedChannel = null);
+                                    _loadFeedDeals();
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 14),
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        width: 56,
+                                        height: 56,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isSelected ? AppTheme.primaryBlue : const Color(0xFF141B2D),
+                                          border: Border.all(
+                                            color: isSelected ? Colors.white : Colors.white12,
+                                            width: isSelected ? 2 : 1,
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.all_inclusive_rounded,
+                                            color: isSelected ? Colors.white : Colors.white70,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'All',
+                                        style: GoogleFonts.roboto(
+                                          color: isSelected ? Colors.white : Colors.white70,
+                                          fontSize: 12,
+                                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                        ),
+                                      )
+                                    ],
                                   ),
+                                ),
+                              );
+                            }
+
+                            final ch = _subscribedChannels[index - 1];
+                            final isSelected = _selectedSubscribedChannel?.id == ch.id;
+                            
+                            return GestureDetector(
+                              onTap: () {
+                                if (!isSelected) {
+                                  setState(() => _selectedSubscribedChannel = ch);
+                                  _loadFeedDeals();
+                                }
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 14),
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      width: 56,
+                                      height: 56,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: const Color(0xFF141B2D),
+                                        border: Border.all(
+                                          color: isSelected ? AppTheme.primaryBlue : Colors.white12,
+                                          width: isSelected ? 2 : 1,
+                                        ),
+                                      ),
+                                      child: ch.avatarUrl != null && ch.avatarUrl!.isNotEmpty
+                                          ? ClipOval(
+                                              child: Image.network(
+                                                ch.avatarUrl!,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            )
+                                          : Center(
+                                              child: Text(
+                                                ch.name.isNotEmpty ? ch.name.substring(0, 1).toUpperCase() : '?',
+                                                style: GoogleFonts.roboto(
+                                                  color: AppTheme.primaryBlue,
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    SizedBox(
+                                      width: 64,
+                                      child: Text(
+                                        ch.name,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.roboto(
+                                          color: isSelected ? Colors.white : Colors.white70,
+                                          fontSize: 12,
+                                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                        ),
+                                      ),
+                                    )
+                                  ],
                                 ),
                               ),
                             );
                           },
-                          childCount: _subscribedChannels.length,
                         ),
                       ),
                     ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                    
+                    if (_loadingFeed)
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.all(32.0),
+                          child: Center(
+                            child: CircularProgressIndicator(color: AppTheme.primaryBlue),
+                          ),
+                        ),
+                      )
+                    else if (_feedDeals.isEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32.0),
+                          child: Center(
+                            child: Text(
+                              'No deals found for your selection.',
+                              style: GoogleFonts.roboto(color: Colors.white70, fontSize: 13),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              return DealCard(deal: _feedDeals[index]);
+                            },
+                            childCount: _feedDeals.length,
+                          ),
+                        ),
+                      ),
                   ],
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-                      child: Text(
-                        'Browse all channels',
-                        style: GoogleFonts.roboto(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final ch = _allChannels[index];
-                          return _ChannelTile(
-                            channel: ch,
-                            isSubscribed: ch.isSubscribed,
-                            onSubscribe: () => _subscribe(ch),
-                            onUnsubscribe: () => _unsubscribe(ch),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => ChannelDetailScreen(
-                                  channelId: ch.id,
-                                  channelName: ch.name,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                        childCount: _allChannels.length,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChannelTile extends StatelessWidget {
-  final Channel channel;
-  final bool isSubscribed;
-  final VoidCallback onSubscribe;
-  final VoidCallback onUnsubscribe;
-  final VoidCallback onTap;
-
-  const _ChannelTile({
-    required this.channel,
-    required this.isSubscribed,
-    required this.onSubscribe,
-    required this.onUnsubscribe,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: const Color(0xFF141B2D),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryBlue.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppTheme.primaryBlue.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: channel.avatarUrl != null && channel.avatarUrl!.isNotEmpty
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.network(
-                            channel.avatarUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(
-                              child: Text(
-                                channel.name.isNotEmpty
-                                    ? channel.name.substring(0, 1).toUpperCase()
-                                    : '?',
-                                style: GoogleFonts.roboto(
-                                  color: AppTheme.primaryBlue,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        )
-                      : Center(
+                  if (_subscribedChannels.isEmpty && _userId.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Center(
                           child: Text(
-                            channel.name.isNotEmpty
-                                ? channel.name.substring(0, 1).toUpperCase()
-                                : '?',
-                            style: GoogleFonts.roboto(
-                              color: AppTheme.primaryBlue,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            'You have not subscribed to any channels yet.',
+                            style: GoogleFonts.roboto(color: Colors.white70, fontSize: 14),
                           ),
                         ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        channel.name,
-                        style: GoogleFonts.roboto(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (channel.description != null &&
-                          channel.description!.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          channel.description!,
-                          style: GoogleFonts.roboto(
-                            color: const Color(0xFFA7B5D0),
-                            fontSize: 13,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Text(
-                            '${channel.subscriberCount} subs',
-                            style: GoogleFonts.roboto(
-                              color: const Color(0xFF8E9AB3),
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            '${channel.dealCount} deals',
-                            style: GoogleFonts.roboto(
-                              color: const Color(0xFF8E9AB3),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (isSubscribed)
-                  TextButton(
-                    onPressed: onUnsubscribe,
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFA7B5D0),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
                       ),
                     ),
-                    child: const Text('Unsubscribe'),
-                  )
-                else
-                  FilledButton(
-                    onPressed: onSubscribe,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.primaryBlue,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                    ),
-                    child: const Text('Subscribe'),
-                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                ],
               ],
             ),
           ),

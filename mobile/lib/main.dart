@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:mobile/core/performance/frame_timing_monitor.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/splash/presentation/splash_screen.dart';
 
@@ -10,6 +12,10 @@ import 'package:mobile/features/splash/presentation/splash_screen.dart';
 const String _supabaseUrl = 'https://zlahsfqiycuelhlaqwzs.supabase.co';
 const String _supabaseAnonKey =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpsYWhzZnFpeWN1ZWxobGFxd3pzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg5Mjc2NjIsImV4cCI6MjA4NDUwMzY2Mn0.bn8OILaxQGnzXY546ffEORRyygoVePKK3Nr-DIpArTQ';
+const bool _enableFrameTimingMonitor = bool.fromEnvironment(
+  'ENABLE_FRAME_TIMING_MONITOR',
+  defaultValue: false,
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +32,10 @@ Future<void> main() async {
       statusBarBrightness: Brightness.dark, // iOS
     ),
   );
+
+  if (kDebugMode && _enableFrameTimingMonitor) {
+    FrameTimingMonitor.start();
+  }
 
   runApp(const ProviderScope(child: DealDropApp()));
 }

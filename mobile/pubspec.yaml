@@ -40,6 +40,7 @@ dependencies:
   url_launcher: ^6.3.0
   share_plus: ^10.0.0 # Standard plugin for system share
   http: ^1.2.0
+  html: ^0.15.4
   google_fonts: ^6.2.1
   shimmer: ^3.0.0
   flutter_svg: ^2.0.10
@@ -70,6 +71,17 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/fonts/
+
+  fonts:
+    - family: Gilroy
+      fonts:
+        - asset: assets/fonts/Gilroy-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Gilroy-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Gilroy-Extrabold.ttf
+          weight: 800
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

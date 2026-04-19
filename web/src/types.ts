@@ -202,6 +202,49 @@ export interface ExternalPriceHistoryResponse {
     resolved: boolean;
 }
 
+export type AISource = 'database' | 'database_relaxed' | 'web' | 'none';
+
+export interface AIProductResult {
+    id: string;
+    title: string;
+    price: string;
+    profit_link: string;
+    original_link?: string;
+    image_url: string;
+    platform: Platform | string;
+    merchant_url?: string;
+    is_premium?: boolean;
+    source?: AISource | 'web';
+    match_score?: number;
+}
+
+export interface AIChatResponse {
+    success: boolean;
+    response: string;
+    products: AIProductResult[];
+    source?: AISource;
+    applied_filters?: {
+        query?: string;
+        category?: string | null;
+        brand?: string | null;
+        min_price?: number | null;
+        max_price?: number | null;
+    };
+    used_relaxed_filters?: boolean;
+    suggestions?: string[];
+    next_actions?: string[];
+    stats?: {
+        db_count: number;
+        web_count: number;
+        total_count: number;
+    };
+}
+
+export interface AIChatOptions {
+    categories: string[];
+    brands: string[];
+}
+
 
 // ============================================
 // RICH PRODUCT DATA (from POST /extract)

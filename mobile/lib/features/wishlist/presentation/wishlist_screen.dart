@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/auth/data/auth_service.dart';
 import 'package:mobile/features/deals/data/deal_model.dart';
@@ -51,7 +50,7 @@ class WishlistScreen extends ConsumerWidget {
                           const SizedBox(height: 16),
                           Text(
                             "Please login to view your wishlist",
-                            style: GoogleFonts.roboto(
+                            style: AppTheme.gilroy(
                               color: Colors.white70,
                               fontSize: 16,
                             ),
@@ -77,9 +76,7 @@ class WishlistScreen extends ConsumerWidget {
                           return Center(
                             child: Text(
                               "Error loading wishlist",
-                              style: GoogleFonts.roboto(
-                                color: Colors.redAccent,
-                              ),
+                              style: AppTheme.gilroy(color: Colors.redAccent),
                             ),
                           );
                         }
@@ -99,7 +96,7 @@ class WishlistScreen extends ConsumerWidget {
                                 const SizedBox(height: 16),
                                 Text(
                                   "Your wishlist is empty",
-                                  style: GoogleFonts.roboto(
+                                  style: AppTheme.gilroy(
                                     color: Colors.white70,
                                     fontSize: 18,
                                   ),
@@ -107,7 +104,7 @@ class WishlistScreen extends ConsumerWidget {
                                 const SizedBox(height: 8),
                                 Text(
                                   "Save items you love to see them here",
-                                  style: GoogleFonts.roboto(
+                                  style: AppTheme.gilroy(
                                     color: Colors.white54,
                                     fontSize: 14,
                                   ),

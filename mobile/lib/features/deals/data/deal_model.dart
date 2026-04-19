@@ -9,6 +9,8 @@ class Deal {
   final String? postedBy;
   final String? username;
   final DateTime? createdAt;
+  final String? channelId;
+  final String? channelName;
 
   Deal({
     required this.id,
@@ -21,6 +23,8 @@ class Deal {
     this.postedBy,
     this.username,
     this.createdAt,
+    this.channelId,
+    this.channelName,
   });
 
   factory Deal.fromMap(Map<String, dynamic> map) {
@@ -40,6 +44,9 @@ class Deal {
       postedBy: map['posted_by']?.toString(),
       username: map['username']?.toString() ?? map['added_by']?.toString(),
       createdAt: parsedCreatedAt,
+      channelId: map['channel_id']?.toString(),
+      channelName: map['channel_name']?.toString() ?? 
+                   (map['channels'] != null ? map['channels']['name']?.toString() : null),
     );
   }
 
@@ -55,6 +62,39 @@ class Deal {
       if (postedBy != null) 'posted_by': postedBy,
       if (username != null) 'username': username,
       'created_at': (createdAt ?? DateTime.now()).toIso8601String(),
+      if (channelId != null) 'channel_id': channelId,
+      if (channelName != null) 'channel_name': channelName,
     };
   }
+
+  Deal copyWith({
+    String? id,
+    String? title,
+    String? price,
+    String? profitLink,
+    String? imageUrl,
+    String? platform,
+    bool? isPremium,
+    String? postedBy,
+    String? username,
+    DateTime? createdAt,
+    String? channelId,
+    String? channelName,
+  }) {
+    return Deal(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      price: price ?? this.price,
+      profitLink: profitLink ?? this.profitLink,
+      imageUrl: imageUrl ?? this.imageUrl,
+      platform: platform ?? this.platform,
+      isPremium: isPremium ?? this.isPremium,
+      postedBy: postedBy ?? this.postedBy,
+      username: username ?? this.username,
+      createdAt: createdAt ?? this.createdAt,
+      channelId: channelId ?? this.channelId,
+      channelName: channelName ?? this.channelName,
+    );
+  }
 }
+

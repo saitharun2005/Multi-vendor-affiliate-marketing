@@ -1,16 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile/core/theme/app_theme.dart';
-import 'package:mobile/features/deals/presentation/home_screen.dart';
-import 'package:mobile/features/search/presentation/search_screen.dart';
-import 'package:mobile/features/auth/presentation/login_screen.dart';
-import 'package:mobile/features/profile/presentation/profile_screen.dart';
-import 'package:mobile/features/deals/presentation/brands_screen.dart';
-import 'package:mobile/features/channels/presentation/channels_screen.dart';
-import 'package:mobile/features/settings/presentation/settings_screen.dart';
-import 'package:mobile/features/auth/data/auth_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-
 import 'package:mobile/features/ai/presentation/grok_chat_screen.dart';
+import 'package:mobile/features/auth/data/auth_service.dart';
+import 'package:mobile/features/auth/presentation/login_screen.dart';
+import 'package:mobile/features/channels/presentation/channels_screen.dart';
+import 'package:mobile/features/deals/presentation/home_screen.dart';
+import 'package:mobile/features/profile/presentation/profile_screen.dart';
+import 'package:mobile/features/search/presentation/search_screen.dart';
+import 'package:mobile/features/settings/presentation/settings_screen.dart';
 
 class MainLayout extends StatefulWidget {
   const MainLayout({super.key});
@@ -22,15 +20,22 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
   final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<String?> _searchRequests = ValueNotifier<String?>(null);
   late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
     _screens = [
-      const HomeScreen(),
+      HomeScreen(
+        searchController: _searchController,
+        onSearchRequested: _openSearchFromHome,
+      ),
       const ChannelsScreen(),
-      SearchScreen(sharedController: _searchController),
+      SearchScreen(
+        sharedController: _searchController,
+        searchRequests: _searchRequests,
+      ),
       StreamBuilder<User?>(
         stream: AuthService().authStateChanges,
         builder: (context, snapshot) {
@@ -49,8 +54,18 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   void dispose() {
+    _searchRequests.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openSearchFromHome(String query) {
+    final trimmed = query.trim();
+    _searchController.text = trimmed;
+    _searchRequests.value = trimmed;
+    if (_currentIndex != 2) {
+      setState(() => _currentIndex = 2);
+    }
   }
 
   static const _navItems = [
@@ -84,38 +99,42 @@ class _MainLayoutState extends State<MainLayout> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: true, // body goes under the floating bar
+      extendBody: true,
       backgroundColor: AppTheme.darkBackground,
       body: IndexedStack(index: _currentIndex, children: _screens),
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 70.0), // Above the nav bar
+        padding: const EdgeInsets.only(bottom: 72),
         child: FloatingActionButton(
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const GrokChatScreen()),
+            MaterialPageRoute(builder: (_) => const GrokChatScreen()),
           ),
-          backgroundColor: AppTheme.primaryBlue,
-          child: const Icon(Icons.psychology_outlined, color: Colors.white, size: 28),
+          backgroundColor: AppTheme.coral,
+          elevation: 8,
+          child: const Icon(
+            Icons.psychology_outlined,
+            color: Colors.white,
+            size: 28,
+          ),
         ),
       ),
       bottomNavigationBar: _FloatingNavBar(
         currentIndex: _currentIndex,
         items: _navItems,
-        onTap: (i) {
-          if (i == _currentIndex) return;
-          setState(() => _currentIndex = i);
+        onTap: (index) {
+          if (index == _currentIndex) return;
+          setState(() => _currentIndex = index);
         },
       ),
     );
   }
 }
 
-// ── Data class ────────────────────────────────────────────────────────────────
-
 class _NavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
+
   const _NavItem({
     required this.icon,
     required this.activeIcon,
@@ -123,39 +142,31 @@ class _NavItem {
   });
 }
 
-// ── Floating Nav Bar widget ───────────────────────────────────────────────────
-
 class _FloatingNavBar extends StatelessWidget {
+  final int currentIndex;
+  final List<_NavItem> items;
+  final ValueChanged<int> onTap;
+
   const _FloatingNavBar({
     required this.currentIndex,
     required this.items,
     required this.onTap,
   });
 
-  final int currentIndex;
-  final List<_NavItem> items;
-  final ValueChanged<int> onTap;
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         child: Container(
-          height: 72,
+          height: 74,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E345A),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: const Color(0xFF3D5E96), width: 1),
+            color: const Color(0xFF182447),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: const Color(0xFF354E89), width: 1),
             boxShadow: [
-              BoxShadow(
-                color: AppTheme.primaryBlue.withValues(alpha: 0.30),
-                blurRadius: 18,
-                spreadRadius: 1,
-                offset: const Offset(0, 6),
-              ),
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.42),
                 blurRadius: 14,
@@ -166,24 +177,24 @@ class _FloatingNavBar extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final tileWidth = constraints.maxWidth / items.length;
-              const indicatorHorizontalInset = 6.0;
+              const inset = 6.0;
 
               return Stack(
                 children: [
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 380),
-                    curve: Curves.easeInOutCubicEmphasized,
-                    left: (tileWidth * currentIndex) + indicatorHorizontalInset,
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    left: (tileWidth * currentIndex) + inset,
                     top: 4,
                     child: Container(
-                      width: tileWidth - (indicatorHorizontalInset * 2),
-                      height: 36,
+                      width: tileWidth - (inset * 2),
+                      height: 38,
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryBlue,
+                        gradient: AppTheme.primaryGradient,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.primaryBlue.withValues(alpha: 0.45),
+                            color: AppTheme.coral.withValues(alpha: 0.36),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -192,12 +203,12 @@ class _FloatingNavBar extends StatelessWidget {
                     ),
                   ),
                   Row(
-                    children: List.generate(items.length, (i) {
+                    children: List.generate(items.length, (index) {
                       return Expanded(
                         child: _NavBarTile(
-                          item: items[i],
-                          isSelected: currentIndex == i,
-                          onTap: () => onTap(i),
+                          item: items[index],
+                          isSelected: currentIndex == index,
+                          onTap: () => onTap(index),
                         ),
                       );
                     }),
@@ -212,18 +223,16 @@ class _FloatingNavBar extends StatelessWidget {
   }
 }
 
-// ── Individual tile ───────────────────────────────────────────────────────────
-
 class _NavBarTile extends StatelessWidget {
+  final _NavItem item;
+  final bool isSelected;
+  final VoidCallback onTap;
+
   const _NavBarTile({
     required this.item,
     required this.isSelected,
     required this.onTap,
   });
-
-  final _NavItem item;
-  final bool isSelected;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -237,33 +246,31 @@ class _NavBarTile extends StatelessWidget {
         onTap: onTap,
         child: Center(
           child: AnimatedScale(
-            duration: const Duration(milliseconds: 240),
+            duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            scale: isSelected ? 1.03 : 1.0,
+            scale: isSelected ? 1.03 : 1,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 200),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, anim) =>
-                      ScaleTransition(scale: anim, child: child),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
                   child: Icon(
                     isSelected ? item.activeIcon : item.icon,
                     key: ValueKey<bool>(isSelected),
                     size: 20,
-                    color: isSelected ? Colors.white : const Color(0xFFC7D4ED),
+                    color: isSelected ? Colors.white : const Color(0xFFC8D4F3),
                   ),
                 ),
                 const SizedBox(height: 3),
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
-                  style: TextStyle(
+                  style: AppTheme.gilroy(
                     fontSize: 10,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected ? Colors.white : const Color(0xFFD5DFF3),
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                    color: isSelected ? Colors.white : const Color(0xFFDBE3FB),
                   ),
                   child: Text(
                     item.label,

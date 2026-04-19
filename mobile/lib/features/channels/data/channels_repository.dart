@@ -31,7 +31,7 @@ class ChannelsRepository {
           .eq('user_id', userId);
       final subscribedIds = <String>{
         for (final s in subRes as List)
-          (s as Map)['channel_id']?.toString() ?? ''
+          (s as Map)['channel_id']?.toString() ?? '',
       };
       return channels
           .map((c) => c.copyWith(isSubscribed: subscribedIds.contains(c.id)))
@@ -89,12 +89,15 @@ class ChannelsRepository {
         .eq('user_id', userId);
 
     final list = res as List;
-    return list.map((e) {
-      final ch = (e as Map)['channels'];
-      if (ch == null) return null;
-      final c = Channel.fromMap(Map<String, dynamic>.from(ch as Map));
-      return c.copyWith(isSubscribed: true);
-    }).whereType<Channel>().toList();
+    return list
+        .map((e) {
+          final ch = (e as Map)['channels'];
+          if (ch == null) return null;
+          final c = Channel.fromMap(Map<String, dynamic>.from(ch as Map));
+          return c.copyWith(isSubscribed: true);
+        })
+        .whereType<Channel>()
+        .toList();
   }
 
   /// Get a single channel by id, with subscription status for [userId] if provided.
@@ -125,7 +128,7 @@ class ChannelsRepository {
   Future<List<Deal>> getChannelDeals(String channelId) async {
     final res = await _supabase
         .from('deals')
-        .select()
+        .select('*, channels(name)')
         .eq('channel_id', channelId)
         .order('created_at', ascending: false);
 
@@ -154,7 +157,7 @@ class ChannelsRepository {
 
     final dealsRes = await _supabase
         .from('deals')
-        .select()
+        .select('*, channels(name)')
         .inFilter('channel_id', channelIds)
         .order('created_at', ascending: false);
 

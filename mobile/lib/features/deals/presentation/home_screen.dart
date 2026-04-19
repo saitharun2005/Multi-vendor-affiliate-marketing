@@ -12,7 +12,14 @@ import 'package:mobile/features/wishlist/presentation/wishlist_screen.dart';
 import 'package:mobile/shared/widgets/app_icon_button.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.searchController,
+    this.onSearchRequested,
+  });
+
+  final TextEditingController? searchController;
+  final ValueChanged<String>? onSearchRequested;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -128,7 +135,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final recentlyViewed = ref.watch(recentlyViewedProvider);
-    final dealsAsync = ref.watch(dealsStreamProvider);
+    final trendingDealsAsync = ref.watch(trendingDealsProvider(_selectedCategory));
 
     return Scaffold(
       backgroundColor: AppTheme.darkBackground,
@@ -157,7 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const SizedBox(height: 20),
                         _buildBanners(),
                         const SizedBox(height: 24),
-                        _buildDealsSection(dealsAsync),
+                        _buildDealsSection(trendingDealsAsync),
                         const SizedBox(height: 24),
                         _buildRecentlyViewedSection(recentlyViewed),
                         const SizedBox(height: 120),
@@ -376,7 +383,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       error: (error, _) => Padding(
         padding: const EdgeInsets.only(top: 8.0),
         child: Text(
-          'Could not load deals. Pull to refresh.',
+          'Could not load deals: $error',
           style: GoogleFonts.roboto(
             color: const Color(0xFFA7B5D0),
             fontSize: 13,
@@ -386,44 +393,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       data: (deals) {
         if (deals.isEmpty) {
           return Text(
-            'No deals yet. Check back soon!',
-            style: GoogleFonts.roboto(
-              color: const Color(0xFFA7B5D0),
-              fontSize: 13,
-            ),
-          );
-        }
-
-        final filtered = deals.where((deal) {
-          if (_selectedCategory == 'All') return true;
-          final text = deal.title.toLowerCase();
-          switch (_selectedCategory) {
-            case 'Mobiles':
-              return RegExp(r'(iphone|smart ?phone|android|galaxy|redmi|realme|oneplus|pixel|5g)')
-                  .hasMatch(text);
-            case 'Laptops':
-              return RegExp(r'(laptop|macbook|notebook|ideapad|vivobook|inspiron)')
-                  .hasMatch(text);
-            case 'TVs':
-              return RegExp(r'(smart ?tv|oled|qled|led tv|4k tv|television)')
-                  .hasMatch(text);
-            case 'Fashion':
-              return RegExp(r'(tshirt|t-shirt|shirt|jeans|dress|saree|kurta|hoodie|sneaker)')
-                  .hasMatch(text);
-            case 'Electronics':
-              return RegExp(r'(headphone|earbud|camera|watch|speaker|router|monitor|tablet)')
-                  .hasMatch(text);
-            case 'Home':
-              return RegExp(r'(mixer|grinder|fridge|refrigerator|ac|sofa|mattress|bed)')
-                  .hasMatch(text);
-            default:
-              return true;
-          }
-        }).toList();
-
-        if (filtered.isEmpty) {
-          return Text(
-            'No $_selectedCategory deals right now.',
+            'No trending $_selectedCategory deals right now.',
             style: GoogleFonts.roboto(
               color: const Color(0xFFA7B5D0),
               fontSize: 13,
@@ -443,13 +413,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            ListView.builder(
-              itemCount: filtered.length,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, index) {
-                return DealCard(deal: filtered[index]);
-              },
+            SizedBox(
+              height: 220,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: deals.length,
+                physics: const BouncingScrollPhysics(),
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  return SizedBox(
+                    width: 160,
+                    child: DealCard(deal: deals[index], isGrid: true),
+                  );
+                },
+              ),
             ),
           ],
         );

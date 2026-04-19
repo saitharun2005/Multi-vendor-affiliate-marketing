@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// M3 icon button — all variants have a square rounded-corner background.
-/// Standard → surfaceContainerHighest bg (dark surface in dark theme)
-/// Tonal     → secondaryContainer bg
-/// Filled    → primary bg
+/// M3 icon button â€” all variants have a square rounded-corner background.
+/// Standard â†’ surfaceContainerHighest bg (dark surface in dark theme)
+/// Tonal     â†’ secondaryContainer bg
+/// Filled    â†’ primary bg
 class AppIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -99,7 +99,7 @@ class AppIconButton extends StatelessWidget {
             fixedSize: Size.square(buttonSize),
             backgroundColor: backgroundColor ?? const Color(0xFF1C2A46),
             foregroundColor: iconColor ?? Colors.white,
-            highlightColor: scheme.primary.withOpacity(0.15),
+            highlightColor: scheme.primary.withValues(alpha: 0.15),
             side: BorderSide(color: borderColor ?? const Color(0xFF2D4672)),
             shape: shape,
           ),

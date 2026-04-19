@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import 'package:mobile/features/deals/data/deal_model.dart';
 
-final wishlistRepositoryProvider = Provider((ref) => WishlistRepository(Supabase.instance.client));
+final wishlistRepositoryProvider = Provider(
+  (ref) => WishlistRepository(Supabase.instance.client),
+);
 
 class WishlistRepository {
   final SupabaseClient _supabase;
@@ -18,7 +20,7 @@ class WishlistRepository {
           .from('wishlist')
           .select('deal_id') // Assuming table has 'deal_id' column
           .eq('user_id', userId);
-      
+
       return response.map((e) => e['deal_id'] as String).toList();
     } catch (e) {
       debugPrint("Error fetching wishlist: $e");
@@ -54,7 +56,6 @@ class WishlistRepository {
     debugPrint("Removed from wishlist: $dealId");
   }
 
-
   // Get full deals from wishlist
   Future<List<Deal>> getWishlistedDeals(String userId) async {
     try {
@@ -67,7 +68,7 @@ class WishlistRepository {
           .from('deals')
           .select()
           .filter('id', 'in', ids); // Use filter for 'in'
-      
+
       return (response as List).map((e) => Deal.fromMap(e)).toList();
     } catch (e) {
       return [];

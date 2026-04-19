@@ -110,6 +110,27 @@ class DealCard extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      if (deal.channelName != null) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(Icons.campaign_rounded, size: 12, color: AppTheme.coral),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                deal.channelName!,
+                                style: GoogleFonts.roboto(
+                                  color: AppTheme.coral,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       // Title
                       Text(
@@ -203,6 +224,28 @@ class DealCard extends ConsumerWidget {
                             ),
                           ],
                         ),
+
+                        if (deal.channelName != null) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(Icons.campaign_rounded, size: 14, color: AppTheme.coral),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  deal.channelName!,
+                                  style: GoogleFonts.roboto(
+                                    color: AppTheme.coral,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
 
                         const SizedBox(height: 12),
 

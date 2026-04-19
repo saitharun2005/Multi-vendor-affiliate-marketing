@@ -1,19 +1,43 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, PlusCircle, CheckCircle, User, LogOut, ChevronDown, Heart, Search, Sparkles } from 'lucide-react';
+import {
+    Home,
+    PlusCircle,
+    BadgePercent,
+    User,
+    LogOut,
+    ChevronDown,
+    Heart,
+    Search,
+    Bell,
+    LayoutGrid,
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import Magnetic from '../components/Magnetic';
 import { triggerHaptic } from '../utils/haptic';
-import { motion, AnimatePresence } from 'framer-motion';
+
+interface NavItem {
+    to: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+}
+
+const navItems: NavItem[] = [
+    { to: '/deals', label: 'Deals', icon: BadgePercent },
+    { to: '/channels', label: 'Channels', icon: LayoutGrid },
+    { to: '/post', label: 'Post', icon: PlusCircle },
+    { to: '/watchlist', label: 'Watchlist', icon: Heart },
+];
 
 const AppLayout: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, logout } = useAuth();
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [isSearchOpen, setIsSearchOpen] = useState(false);
+
     const dropdownRef = useRef<HTMLDivElement>(null);
-    const isActive = (path: string) => location.pathname === path;
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [searchText, setSearchText] = useState('');
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -21,9 +45,22 @@ const AppLayout: React.FC = () => {
                 setIsDropdownOpen(false);
             }
         };
+
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    const isActive = (path: string) => {
+        if (path === '/') return location.pathname === '/';
+        return location.pathname === path || location.pathname.startsWith(`${path}/`);
+    };
+
+    const onSearchSubmit = (event: React.FormEvent) => {
+        event.preventDefault();
+        const query = searchText.trim();
+        if (!query) return;
+        navigate(`/deals?query=${encodeURIComponent(query)}`);
+    };
 
     const handleLogout = () => {
         logout();
@@ -32,106 +69,73 @@ const AppLayout: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col font-sans bg-gray-50 text-gray-900">
-            {/* Navbar */}
-            <header className="sticky top-0 z-40 border-b border-gray-100 bg-white/90 backdrop-blur">
-                <nav className="max-w-7xl mx-auto h-16 px-4 md:px-6 flex items-center justify-between gap-6">
+        <div className="min-h-screen flex flex-col font-sans text-[#151a2d] app-bg">
+            <header className="sticky top-0 z-40 border-b border-white/80 bg-white/85 backdrop-blur-xl">
+                <nav className="max-w-7xl mx-auto h-16 px-4 md:px-6 flex items-center gap-4 justify-between">
                     <Magnetic>
-                        <Link to="/" className="flex items-center gap-2 group">
-                            <div className="w-9 h-9 rounded-xl bg-gray-900 flex items-center justify-center text-white shadow-sm group-hover:bg-indigo-600 transition-colors">
-                                <Sparkles className="w-4 h-4" />
+                        <Link to="/" className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center shadow-lg shadow-orange-300/40">
+                                <BadgePercent className="w-4.5 h-4.5" />
                             </div>
-                            <span className="font-display text-xl font-semibold tracking-tight text-gray-900 hidden sm:block">
-                                DealDrop
-                            </span>
+                            <div className="hidden sm:block leading-tight">
+                                <p className="text-[11px] uppercase tracking-[0.22em] text-slate-400 font-semibold">Ecommerce Deals</p>
+                                <p className="font-display text-lg font-semibold text-[#111426]">DealDrop</p>
+                            </div>
                         </Link>
                     </Magnetic>
 
-                    {/* Desktop Nav */}
-                    <div className="hidden md:flex items-center gap-1">
-                        <NavLink to="/deals" label="Deals" active={isActive('/deals')} />
-                        <NavLink to="/channels" label="Channels" active={isActive('/channels')} />
-                        <NavLink to="/post" label="Post" active={isActive('/post')} />
-                        <NavLink to="/rewards-policy" label="Rewards" active={isActive('/rewards-policy')} />
+                    <div className="hidden lg:flex items-center gap-1 rounded-full p-1 bg-[#f5f7ff] border border-slate-200/80">
+                        {navItems.map((item) => (
+                            <DesktopNavLink key={item.to} {...item} active={isActive(item.to)} />
+                        ))}
                     </div>
 
-                    {/* Search & Actions */}
-                    <div className="flex items-center gap-4 flex-1 justify-end">
-                        <motion.div
-                            initial={false}
-                            animate={{ width: isSearchOpen ? 260 : 40 }}
-                            className="relative h-10 hidden md:flex items-center"
-                        >
-                            <div
-                                className={`absolute inset-0 rounded-full border border-gray-200 bg-white transition-all ${
-                                    isSearchOpen ? 'px-4' : 'w-10 flex items-center justify-center'
-                                }`}
-                            >
-                                <Search
-                                    className="w-4 h-4 text-gray-400 cursor-pointer"
-                                    onClick={() => setIsSearchOpen(!isSearchOpen)}
+                    <div className="flex items-center gap-3 ml-auto">
+                        <form onSubmit={onSearchSubmit} className="hidden md:flex items-center">
+                            <div className="flex items-center h-10 px-4 rounded-full border border-slate-200 bg-white shadow-sm min-w-[220px] lg:min-w-[290px]">
+                                <Search className="w-4 h-4 text-slate-400" />
+                                <input
+                                    value={searchText}
+                                    onChange={(event) => setSearchText(event.target.value)}
+                                    placeholder="Search products, brands, keywords"
+                                    className="ml-2 w-full bg-transparent border-none focus:ring-0 text-sm placeholder:text-slate-400"
                                 />
-                                {isSearchOpen && (
-                                    <input
-                                        autoFocus
-                                        placeholder="Search products or deals"
-                                        className="flex-1 bg-transparent border-none focus:ring-0 ml-2 text-sm text-gray-900 placeholder:text-gray-400"
-                                        onBlur={() => setIsSearchOpen(false)}
-                                    />
-                                )}
                             </div>
-                        </motion.div>
+                        </form>
+
+                        <Link to="/notifications" className="h-10 w-10 rounded-full border border-slate-200 bg-white shadow-sm grid place-items-center hover:bg-slate-50">
+                            <Bell className="w-4 h-4 text-slate-600" />
+                        </Link>
 
                         {user ? (
                             <div className="relative" ref={dropdownRef}>
                                 <button
-                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                    className="flex items-center gap-2 pl-1 pr-3 py-1.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 shadow-sm transition-colors"
+                                    onClick={() => setIsDropdownOpen((value) => !value)}
+                                    className="h-10 px-2.5 pr-3 rounded-full border border-slate-200 bg-white shadow-sm inline-flex items-center gap-2"
                                 >
-                                    <div className="w-8 h-8 rounded-full bg-gray-900 flex items-center justify-center text-white text-xs">
+                                    <div className="w-8 h-8 rounded-full bg-[#1d2a4d] text-white grid place-items-center">
                                         <User className="w-4 h-4" />
                                     </div>
-                                    <ChevronDown
-                                        className={`w-4 h-4 text-gray-400 transition-transform ${
-                                            isDropdownOpen ? 'rotate-180' : ''
-                                        }`}
-                                    />
+                                    <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
                                 </button>
 
                                 <AnimatePresence>
                                     {isDropdownOpen && (
                                         <motion.div
-                                            initial={{ opacity: 0, y: 8 }}
+                                            initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: 8 }}
-                                            className="absolute right-0 mt-3 w-56 rounded-2xl bg-white shadow-lg border border-gray-100 p-2 z-50"
+                                            exit={{ opacity: 0, y: 10 }}
+                                            className="absolute right-0 mt-3 w-56 rounded-2xl border border-slate-200 bg-white shadow-xl p-2 z-50"
                                         >
-                                            <div className="px-3 py-2 border-b border-gray-100 mb-1">
-                                                <p className="text-[11px] font-medium text-gray-500 uppercase tracking-[0.16em]">
-                                                    Account
-                                                </p>
+                                            <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                                                <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-slate-400">My Account</p>
                                             </div>
-                                            <Link
-                                                to="/profile"
-                                                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
-                                            >
-                                                My Profile
-                                            </Link>
-                                            <Link
-                                                to="/my-deals"
-                                                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
-                                            >
-                                                My Deals
-                                            </Link>
-                                            <Link
-                                                to="/notifications"
-                                                className="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-xl"
-                                            >
-                                                Notifications
-                                            </Link>
+                                            <Link to="/profile" className="block px-3 py-2 rounded-xl text-sm hover:bg-slate-50">Profile</Link>
+                                            <Link to="/my-deals" className="block px-3 py-2 rounded-xl text-sm hover:bg-slate-50">My Deals</Link>
+                                            <Link to="/notifications" className="block px-3 py-2 rounded-xl text-sm hover:bg-slate-50">Notifications</Link>
                                             <button
                                                 onClick={handleLogout}
-                                                className="flex items-center w-full px-3 py-2 text-sm font-medium text-rose-500 hover:bg-rose-50 rounded-xl mt-1 border-t border-gray-100 pt-3"
+                                                className="w-full mt-1 px-3 py-2 rounded-xl text-sm text-rose-600 hover:bg-rose-50 flex items-center"
                                             >
                                                 <LogOut className="w-4 h-4 mr-2" /> Log out
                                             </button>
@@ -140,10 +144,7 @@ const AppLayout: React.FC = () => {
                                 </AnimatePresence>
                             </div>
                         ) : (
-                            <Link
-                                to="/login"
-                                className="px-4 py-2 rounded-full bg-gray-900 text-white text-sm font-medium shadow-sm hover:bg-black transition-colors"
-                            >
+                            <Link to="/login" className="h-10 px-5 rounded-full ecom-button-primary text-sm inline-flex items-center">
                                 Log in
                             </Link>
                         )}
@@ -151,76 +152,83 @@ const AppLayout: React.FC = () => {
                 </nav>
             </header>
 
-            {/* Main Content */}
-            <main className="flex-1 pt-6 md:pt-8 pb-32 md:pb-16 px-4 md:px-6">
-                <Outlet />
+            <main className="flex-1 pt-6 md:pt-8 pb-28 md:pb-14 px-4 md:px-6">
+                <div className="max-w-7xl mx-auto">
+                    <Outlet />
+                </div>
             </main>
 
-            {/* Mobile Nav */}
-            <div className="md:hidden fixed bottom-6 left-6 right-6 z-50">
-                <div className="glass-strong border-white/50 rounded-[2.5rem] h-20 flex justify-around items-center px-4 shadow-2xl shadow-gray-200">
-                    <MobileNavLink to="/" icon={Home} active={isActive('/')} />
-                    <MobileNavLink to="/deals" icon={CheckCircle} active={isActive('/deals')} />
-                    <MobileNavLink to="/post" icon={PlusCircle} active={isActive('/post')} isMain />
-                    <MobileNavLink to="/watchlist" icon={Heart} active={isActive('/watchlist')} />
-                    <MobileNavLink to="/profile" icon={User} active={isActive('/profile')} />
+            <div className="md:hidden fixed bottom-4 left-4 right-4 z-50">
+                <div className="glass-strong rounded-[2rem] border-white/80 px-3 py-2 flex items-center justify-between shadow-xl">
+                    <MobileNavLink to="/" icon={Home} label="Home" active={isActive('/')} />
+                    <MobileNavLink to="/deals" icon={BadgePercent} label="Deals" active={isActive('/deals')} />
+                    <MobileNavLink to="/post" icon={PlusCircle} label="Post" active={isActive('/post')} isMain />
+                    <MobileNavLink to="/watchlist" icon={Heart} label="Saved" active={isActive('/watchlist')} />
+                    <MobileNavLink to="/profile" icon={User} label="Me" active={isActive('/profile')} />
                 </div>
             </div>
 
-            {/* Footer */}
-            <footer className="py-10 border-t border-gray-100 bg-white/70">
-                <div className="max-w-7xl mx-auto px-4 md:px-6 text-center space-y-4">
-                    <p className="text-[11px] font-medium text-gray-500 tracking-[0.2em] uppercase">
-                        DealDrop
-                    </p>
-                    <div className="flex justify-center gap-6 text-xs md:text-sm font-medium text-gray-500">
-                        <Link to="/privacy-policy" className="hover:text-gray-900 transition-colors">Privacy</Link>
-                        <Link to="/terms-and-conditions" className="hover:text-gray-900 transition-colors">Terms</Link>
-                        <Link to="/affiliate-disclosure" className="hover:text-gray-900 transition-colors">Advertising</Link>
+            <footer className="mt-auto border-t border-white/80 bg-white/70">
+                <div className="max-w-7xl mx-auto px-4 md:px-6 py-9 flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
+                    <div>
+                        <p className="font-display text-lg font-semibold text-[#111426]">DealDrop</p>
+                        <p className="text-sm text-slate-500">Real-time prices. Verified offers. Faster shopping decisions.</p>
                     </div>
-                    <p className="text-xs text-gray-400">
-                        ©{new Date().getFullYear()} DealDrop. All rights reserved.
-                    </p>
+                    <div className="flex items-center gap-5 text-sm text-slate-500 font-medium">
+                        <Link to="/privacy-policy" className="hover:text-slate-900">Privacy</Link>
+                        <Link to="/terms-and-conditions" className="hover:text-slate-900">Terms</Link>
+                        <Link to="/affiliate-disclosure" className="hover:text-slate-900">Advertising</Link>
+                    </div>
+                    <p className="text-xs text-slate-400">©{new Date().getFullYear()} DealDrop</p>
                 </div>
             </footer>
         </div>
     );
 };
 
-const NavLink = ({ to, label, active }: any) => (
+const DesktopNavLink: React.FC<NavItem & { active: boolean }> = ({ to, label, icon: Icon, active }) => (
     <Link
         to={to}
-        className={`relative flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full transition-colors ${
-            active ? 'text-indigo-600' : 'text-gray-500 hover:text-gray-700'
+        className={`relative px-4 py-2 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-2 ${
+            active ? 'text-[#1f3bb8]' : 'text-slate-500 hover:text-slate-800'
         }`}
     >
-        {active && (
-            <motion.div
-                layoutId="nav-bg"
-                className="absolute inset-0 bg-indigo-50 rounded-full z-0"
-                transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
-            />
-        )}
+        {active && <motion.div layoutId="desktop-nav-pill" className="absolute inset-0 rounded-full bg-[#e8edff]" />}
+        <Icon className="w-4 h-4 relative z-10" />
         <span className="relative z-10">{label}</span>
     </Link>
 );
 
-const MobileNavLink = ({ to, icon: Icon, active, isMain }: any) => {
+const MobileNavLink = ({
+    to,
+    icon: Icon,
+    label,
+    active,
+    isMain,
+}: {
+    to: string;
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    active: boolean;
+    isMain?: boolean;
+}) => {
     const handleClick = () => triggerHaptic(true);
 
     return (
         <Link
             to={to}
             onClick={handleClick}
-            className={`relative flex flex-col items-center justify-center transition-all ${isMain ? 'w-16 h-16 bg-gray-900 rounded-3xl -mt-12 shadow-2xl border-4 border-white' : 'w-12 h-12'}`}
+            className={`relative flex flex-col items-center justify-center rounded-2xl px-2 py-2 transition-all ${
+                isMain
+                    ? 'bg-gradient-to-br from-primary to-primary-dark text-white w-[64px] -mt-8 shadow-xl shadow-orange-300/50 border-4 border-white'
+                    : active
+                        ? 'text-[#1f3bb8]'
+                        : 'text-slate-500'
+            }`}
         >
-            <Icon className={`w-6 h-6 ${isMain ? 'text-white' : active ? 'text-primary' : 'text-gray-400'}`} />
-            {active && !isMain && (
-                <motion.div
-                    layoutId="mobile-dot"
-                    className="absolute -bottom-2 w-1.5 h-1.5 rounded-full bg-primary"
-                />
-            )}
+            <Icon className="w-5 h-5" />
+            {!isMain && <span className="text-[10px] font-semibold mt-1">{label}</span>}
+            {active && !isMain && <span className="absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-primary" />}
         </Link>
     );
 };

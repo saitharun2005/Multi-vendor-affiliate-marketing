@@ -11,6 +11,7 @@ import 'package:mobile/features/deals/presentation/widgets/deal_card.dart';
 import 'package:mobile/features/deals/data/recently_viewed_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile/features/deals/data/deals_repository.dart';
 
 // ... (SearchScreen class remains same until _ComparisonDealCard)
 
@@ -203,7 +204,13 @@ extension StringExtension on String {
 
 class SearchScreen extends ConsumerStatefulWidget {
   final TextEditingController? sharedController;
-  const SearchScreen({super.key, this.sharedController});
+  final ValueNotifier<String?>? searchRequests;
+  
+  const SearchScreen({
+    super.key, 
+    this.sharedController,
+    this.searchRequests,
+  });
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -214,6 +221,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _isLoading = false;
   String? _error;
   Deal? _deal;
+  List<Deal>? _localDeals;
   List<Deal>? _comparisonDeals;
   Timer? _debounce;
 
@@ -252,8 +260,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() {
       _isLoading = true;
       _error = null;
-      // _deal = null; // Keep old data while loading for smoother feel? simplified: clear it
-      // _comparisonDeals = null;
+      _localDeals = null;
+      _comparisonDeals = null;
     });
 
     // Detect if URL or Keyword
@@ -265,14 +273,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     try {
       if (isUrl) {
         await _fetchSingleDeal(input);
+        if (mounted) setState(() => _isLoading = false);
       } else {
+        // 1. Fetch Local Deals quickly
+        try {
+          final localDeals = await ref.read(dealsRepositoryProvider).searchDeals(input);
+          if (mounted) {
+            setState(() {
+              _localDeals = localDeals;
+              _isLoading = false; // Turn off main loading because we have local results
+            });
+          }
+        } catch (e) {
+          debugPrint("Local search error: $e");
+        }
+        
+        // 2. Fetch Web Comparison
         await _fetchComparison(input);
       }
     } catch (e) {
       debugPrint('Search Error: $e');
-      if (mounted) setState(() => _error = "Error: $e");
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() {
+         _error = "Error: $e";
+         _isLoading = false;
+      });
     }
   }
 
@@ -287,7 +311,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'url': url}),
           )
-          .timeout(const Duration(seconds: 10)); // Increased timeout
+          .timeout(const Duration(seconds: 30)); // Increased timeout
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -355,9 +379,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({'query': query}),
           )
-          .timeout(
-            const Duration(seconds: 15),
-          ); // Longer timeout for multiple scrapers
+          .timeout(const Duration(seconds: 45)); // Longer timeout for multiple scrapers
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
@@ -581,12 +603,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              _deal != null
-                                  ? "Compare with others:"
-                                  : "Best Prices Found:",
+                              "Deals from Web",
                               style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
+                                color: Colors.white,
+                                fontSize: 18,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -616,10 +636,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                   ),
 
-                // 4. Comparison List
-                if (!_isLoading &&
-                    _comparisonDeals != null &&
-                    _comparisonDeals!.isNotEmpty)
+                // 5. Comparison List
+                if (_comparisonDeals != null && _comparisonDeals!.isNotEmpty)
                   SliverPadding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverList(

@@ -4,7 +4,9 @@ import 'package:mobile/features/wishlist/data/wishlist_repository.dart';
 import 'package:mobile/features/deals/data/deal_model.dart';
 
 // Provider that holds the Set of wishlisted deal IDs
-final wishlistProvider = StateNotifierProvider<WishlistNotifier, Set<String>>((ref) {
+final wishlistProvider = StateNotifierProvider<WishlistNotifier, Set<String>>((
+  ref,
+) {
   return WishlistNotifier(ref);
 });
 
@@ -23,7 +25,9 @@ class WishlistNotifier extends StateNotifier<Set<String>> {
     }
 
     try {
-      final ids = await _ref.read(wishlistRepositoryProvider).getWishlistIds(user.uid);
+      final ids = await _ref
+          .read(wishlistRepositoryProvider)
+          .getWishlistIds(user.uid);
       state = ids.toSet();
     } catch (e) {
       // Handle error cleanly
@@ -40,20 +44,24 @@ class WishlistNotifier extends StateNotifier<Set<String>> {
     if (isWishlisted) {
       state = {...state}..remove(deal.id);
       try {
-        await _ref.read(wishlistRepositoryProvider).removeFromWishlist(user.uid, deal.id);
+        await _ref
+            .read(wishlistRepositoryProvider)
+            .removeFromWishlist(user.uid, deal.id);
       } catch (e) {
         state = {...state}..add(deal.id); // Revert
       }
     } else {
       state = {...state}..add(deal.id);
       try {
-        await _ref.read(wishlistRepositoryProvider).addToWishlist(user.uid, deal); // Pass deal object
+        await _ref
+            .read(wishlistRepositoryProvider)
+            .addToWishlist(user.uid, deal); // Pass deal object
       } catch (e) {
         state = {...state}..remove(deal.id); // Revert
       }
     }
   }
-  
+
   // Refresh when user logs in/out
   void refresh() => _loadWishlist();
 }

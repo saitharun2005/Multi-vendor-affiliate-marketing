@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/auth/data/auth_service.dart';
 
@@ -63,12 +62,12 @@ class ProfileScreen extends ConsumerWidget {
                                 20,
                               ), // Rounded Square
                               border: Border.all(
-                                color: AppTheme.coral.withOpacity(0.3),
+                                color: AppTheme.coral.withValues(alpha: 0.3),
                                 width: 2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
+                                  color: Colors.black.withValues(alpha: 0.05),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),
@@ -87,7 +86,7 @@ class ProfileScreen extends ConsumerWidget {
                                                 ?.substring(0, 1)
                                                 .toUpperCase() ??
                                             "U",
-                                        style: GoogleFonts.roboto(
+                                        style: AppTheme.gilroy(
                                           fontSize: 32,
                                           color: AppTheme.coral,
                                           fontWeight: FontWeight.bold,
@@ -106,7 +105,7 @@ class ProfileScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   user.displayName ?? "User",
-                                  style: GoogleFonts.roboto(
+                                  style: AppTheme.gilroy(
                                     color: Colors.white,
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
@@ -115,7 +114,7 @@ class ProfileScreen extends ConsumerWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   user.email ?? "No Email",
-                                  style: GoogleFonts.roboto(
+                                  style: AppTheme.gilroy(
                                     color: Colors.white70,
                                     fontSize: 13,
                                   ),
@@ -129,15 +128,19 @@ class ProfileScreen extends ConsumerWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.coral.withOpacity(0.1),
+                                    color: AppTheme.coral.withValues(
+                                      alpha: 0.1,
+                                    ),
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(
-                                      color: AppTheme.coral.withOpacity(0.3),
+                                      color: AppTheme.coral.withValues(
+                                        alpha: 0.3,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
                                     "Free Plan",
-                                    style: GoogleFonts.roboto(
+                                    style: AppTheme.gilroy(
                                       color: AppTheme.coral,
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
@@ -167,7 +170,7 @@ class ProfileScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               ),
@@ -181,7 +184,7 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                         title: Text(
                           "My Wishlist",
-                          style: GoogleFonts.roboto(
+                          style: AppTheme.gilroy(
                             color: Colors.white,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -210,12 +213,14 @@ class ProfileScreen extends ConsumerWidget {
                                     height: 100,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.04),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.04,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
                                       "No saved items yet.",
-                                      style: GoogleFonts.roboto(
+                                      style: AppTheme.gilroy(
                                         color: Colors.white54,
                                       ),
                                     ),
@@ -285,7 +290,7 @@ class ProfileScreen extends ConsumerWidget {
         alignment: Alignment.centerLeft,
         child: Text(
           title,
-          style: GoogleFonts.roboto(
+          style: AppTheme.gilroy(
             color: AppTheme.coral,
             fontSize: 14,
             fontWeight: FontWeight.bold,
@@ -309,30 +314,30 @@ class ProfileScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: Colors.white70, size: 20),
         ),
         title: Text(
           title,
-          style: GoogleFonts.roboto(color: Colors.white, fontSize: 16),
+          style: AppTheme.gilroy(color: Colors.white, fontSize: 16),
         ),
         subtitle: subtitle != null
             ? Text(
                 subtitle,
-                style: GoogleFonts.roboto(color: Colors.white60, fontSize: 12),
+                style: AppTheme.gilroy(color: Colors.white60, fontSize: 12),
               )
             : null,
         trailing: const Icon(

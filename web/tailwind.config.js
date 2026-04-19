@@ -40,9 +40,10 @@ export default {
                 'price': ['1.75rem', { lineHeight: '1.2', fontWeight: '700' }],
             },
             fontFamily: {
-                sans: ['Poppins', 'system-ui', 'sans-serif'],
-                display: ['Poppins', 'system-ui', 'sans-serif'],
-                accent: ['Poppins', 'system-ui', 'sans-serif'],
+                // Rounded, modern global font
+                sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+                display: ['Poppins', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+                accent: ['Poppins', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
             },
             animation: {
                 'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',

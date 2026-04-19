@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/auth/data/auth_service.dart';
 
@@ -49,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: AppTheme.coral.withOpacity(0.1),
+                      color: AppTheme.coral.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -64,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   "Welcome to DealDrop",
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.roboto(
+                  style: AppTheme.gilroy(
                     color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -74,10 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   "Sign in to access your profile and saved deals",
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.roboto(
-                    color: Colors.white70,
-                    fontSize: 16,
-                  ),
+                  style: AppTheme.gilroy(color: Colors.white70, fontSize: 16),
                 ),
 
                 const Spacer(),
@@ -98,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     label: Text(
                       "Continue with Google",
-                      style: GoogleFonts.roboto(
+                      style: AppTheme.gilroy(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,

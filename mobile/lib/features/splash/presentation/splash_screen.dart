@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/shared/layouts/main_layout.dart';
 import 'dart:async';
@@ -91,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen>
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF9333EA).withOpacity(0.3),
+                        color: const Color(0xFF9333EA).withValues(alpha: 0.3),
                         blurRadius: 15,
                         offset: const Offset(0, 8),
                       ),
@@ -100,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen>
                   alignment: Alignment.center,
                   child: Text(
                     'D',
-                    style: GoogleFonts.roboto(
+                    style: AppTheme.gilroy(
                       color: Colors.white,
                       fontSize: 48,
                       fontWeight: FontWeight.bold,
@@ -111,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
                 // App Name
                 Text(
                   'DropDeals',
-                  style: GoogleFonts.roboto(
+                  style: AppTheme.gilroy(
                     color: Colors.white,
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
@@ -122,7 +121,7 @@ class _SplashScreenState extends State<SplashScreen>
                 // Tagline
                 Text(
                   'Discover. Share. Save.',
-                  style: GoogleFonts.roboto(
+                  style: AppTheme.gilroy(
                     color: Colors.white70,
                     fontSize: 16,
                     fontWeight: FontWeight.w500,

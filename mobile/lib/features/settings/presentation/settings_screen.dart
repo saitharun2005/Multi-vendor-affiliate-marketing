@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: ListTile(
                           title: Text(
                             'Currency',
-                            style: GoogleFonts.roboto(
+                            style: AppTheme.gilroy(
                               color: Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
@@ -104,7 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           subtitle: Text(
                             'Currently: $_currency',
-                            style: GoogleFonts.roboto(
+                            style: AppTheme.gilroy(
                               color: Colors.white70,
                               fontSize: 12,
                             ),
@@ -113,14 +112,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: _currency,
                             dropdownColor: const Color(0xFF141B2D),
                             underline: const SizedBox.shrink(),
-                            style: GoogleFonts.roboto(
+                            style: AppTheme.gilroy(
                               color: Colors.white,
                               fontSize: 13,
                             ),
                             items: const [
                               DropdownMenuItem(
                                 value: 'INR',
-                                child: Text('INR (₹)'),
+                                child: Text('INR (â‚¹)'),
                               ),
                               DropdownMenuItem(
                                 value: 'USD',
@@ -128,7 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               DropdownMenuItem(
                                 value: 'EUR',
-                                child: Text('EUR (€)'),
+                                child: Text('EUR (â‚¬)'),
                               ),
                             ],
                             onChanged: (v) {
@@ -144,7 +143,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _simpleTile(
                         icon: Icons.person_outline,
                         title: 'Profile & addresses',
-                        subtitle: 'Manage your personal info and shipping details',
+                        subtitle:
+                            'Manage your personal info and shipping details',
                         onTap: () {},
                       ),
                       _simpleTile(
@@ -156,7 +156,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _simpleTile(
                         icon: Icons.description_outlined,
                         title: 'Terms & policies',
-                        subtitle: 'View terms of use, privacy and affiliate policy',
+                        subtitle:
+                            'View terms of use, privacy and affiliate policy',
                         onTap: () {},
                       ),
                     ],
@@ -175,7 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         title,
-        style: GoogleFonts.roboto(
+        style: AppTheme.gilroy(
           color: AppTheme.coral,
           fontSize: 14,
           fontWeight: FontWeight.bold,
@@ -199,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         title: Text(
           title,
-          style: GoogleFonts.roboto(
+          style: AppTheme.gilroy(
             color: Colors.white,
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -208,10 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: subtitle != null
             ? Text(
                 subtitle,
-                style: GoogleFonts.roboto(
-                  color: Colors.white70,
-                  fontSize: 12,
-                ),
+                style: AppTheme.gilroy(color: Colors.white70, fontSize: 12),
               )
             : null,
       ),
@@ -230,14 +228,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
+            color: Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: Colors.white70, size: 20),
         ),
         title: Text(
           title,
-          style: GoogleFonts.roboto(
+          style: AppTheme.gilroy(
             color: Colors.white,
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -246,10 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle: subtitle != null
             ? Text(
                 subtitle,
-                style: GoogleFonts.roboto(
-                  color: Colors.white70,
-                  fontSize: 12,
-                ),
+                style: AppTheme.gilroy(color: Colors.white70, fontSize: 12),
               )
             : null,
         trailing: const Icon(
@@ -267,10 +262,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF141B2D),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.22),
+            color: Colors.black.withValues(alpha: 0.22),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -280,4 +275,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
-

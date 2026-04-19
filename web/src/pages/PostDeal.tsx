@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import * as confetti from 'canvas-confetti';
+import confetti from 'canvas-confetti';
 import { Sparkles, ArrowRight, Loader2, CheckCircle2, Globe, Hash, ChevronLeft } from 'lucide-react';
 import { fetchProductPreview } from '../services/api';
 import { supabase } from '../lib/supabase';
@@ -97,7 +97,8 @@ const PostDeal: React.FC = () => {
                 colors: ['#4f46e5', '#0284c7', '#ec4899']
             });
         } catch (err: any) {
-            setError(err.message);
+            console.error('Deal Posting Error:', err);
+            setError(err.message || 'An unknown error occurred while posting.');
         } finally {
             setPosting(false);
         }
@@ -235,6 +236,11 @@ const PostDeal: React.FC = () => {
                                     >
                                         {posting ? <Loader2 className="animate-spin" /> : 'LAUNCH DEAL'}
                                     </button>
+                                    {error && (
+                                        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-red-500 font-bold text-center uppercase tracking-widest text-xs mt-4">
+                                            ⚠️ {error}
+                                        </motion.p>
+                                    )}
                                 </div>
                             </div>
 
