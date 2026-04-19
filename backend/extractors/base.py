@@ -573,9 +573,22 @@ class BaseExtractor(ABC):
         """
         pass
 
-    def search(self, query: str) -> list:
-        """
-        Search for products by query string.
-        Default implementation returns empty list. Override in subclasses.
-        """
-        return []
+    def fetch_json(self, url: str, headers: dict = None, timeout: int = 10) -> Optional[Dict[str, Any]]:
+        """Fetch JSON data from an API endpoint with impersonation."""
+        try:
+            from curl_cffi import requests as crequests
+            full_headers = dict(self.session.headers)
+            if headers:
+                full_headers.update(headers)
+            
+            resp = crequests.get(
+                url,
+                headers=full_headers,
+                impersonate="chrome110",
+                timeout=timeout
+            )
+            if resp.status_code == 200:
+                return resp.json()
+        except Exception as e:
+            logger.warning(f"JSON fetch failed for {url}: {e}")
+        return None

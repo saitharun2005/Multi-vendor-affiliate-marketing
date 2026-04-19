@@ -491,14 +491,9 @@ class AmazonExtractor(BaseExtractor):
         for item in items: # Check all, filter invalid later
             if len(results) >= 5: break
             try:
-                # Title - prioritize span with a-text-normal class
-                title_elem = item.find('span', {'class': 'a-text-normal'})
-                if not title_elem:
-                    # Fallback to h2 but be careful
-                    title_elem = item.find('h2')
-                
-                if not title_elem: continue
-                title = self.clean_text(title_elem.get_text())
+                # Title - Amazon splits title across multiple h2 elements recently
+                title = " ".join([h2.get_text(separator=' ').strip() for h2 in item.find_all('h2')])
+                title = self.clean_text(title)
                 if not title: continue
                 
                 # If title is suspiciously short and matches query (approx), it might be a category header or ad

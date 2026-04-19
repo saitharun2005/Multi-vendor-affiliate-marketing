@@ -823,50 +823,51 @@ class TataCliqExtractor(BaseExtractor):
         return None
 
     def search(self, query: str) -> list[ProductData]:
+        """Search Tata Cliq using their internal API endpoint."""
         import urllib.parse
         results: list[ProductData] = []
-        encoded = urllib.parse.quote_plus(query)
-        search_url = f"https://www.tatacliq.com/search/?searchCategory=all&text={encoded}"
-        soup = self.fetch_page(search_url)
-        if not soup:
-            return results
+        
+        encoded_query = urllib.parse.quote_plus(query)
+        # Tata Cliq Search API discovered via network research
+        api_url = f"https://www.tatacliq.com/marketplacewebservices/v2/mpl/products/search?searchText={encoded_query}&isPwa=true&pageSize=10"
+        
+        try:
+            data = self.fetch_json(api_url)
+            if not data or 'products' not in data:
+                return results
+                
+            for p in data.get('products', []):
+                title = p.get('productName', '')
+                code = p.get('productId', '')
+                
+                # Construct URL
+                url = f"https://www.tatacliq.com/p-{code}"
+                
+                # Extract price
+                price_val = None
+                p_price = p.get('price', {})
+                if isinstance(p_price, dict):
+                    price_val = p_price.get('sellingPrice') or p_price.get('value')
+                
+                # Image
+                image = p.get('imageURL') or ""
+                if image:
+                    image = self._normalize_image(image)
 
-        links = soup.find_all('a', href=True)
-        seen: set[str] = set()
-        for link in links:
-            href = link['href']
-            if '/p-' not in href and '/product' not in href:
-                continue
-            url = href if href.startswith('http') else f"https://www.tatacliq.com{href}"
-            if url in seen:
-                continue
-            seen.add(url)
-
-            container = link.find_parent()
-            title = self.clean_text(link.get_text()) if link.get_text() else ""
-            img = link.find('img')
-            image = img.get('src') if img else ""
-            price = None
-            if container:
-                match = re.search(r'(?:₹|Rs\.?)\s*(\d+(?:,\d+)?)', container.get_text())
-                if match:
-                    try:
-                        price = float(match.group(1).replace(',', ''))
-                    except Exception:
-                        price = None
-
-            if title and url:
-                results.append(ProductData(
-                    title=title,
-                    price=price,
-                    image=image or "",
-                    store=Platform.TATA_CLIQ,
-                    url=url,
-                    currency='INR'
-                ))
-            if len(results) >= 8:
-                break
-
+                if title and url:
+                    results.append(ProductData(
+                        title=title,
+                        price=float(price_val) if price_val else None,
+                        image=image or "",
+                        store=Platform.TATA_CLIQ,
+                        url=url,
+                        currency='INR'
+                    ))
+                if len(results) >= 8:
+                    break
+        except Exception as e:
+            logger.warning(f"Tata Cliq API search failed: {e}")
+            
         return results
 
     def extract_rich(self, url: str):

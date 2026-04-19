@@ -297,52 +297,67 @@ class AjioExtractor(BaseExtractor):
         )
 
     def search(self, query: str) -> list[ProductData]:
-        """Search Ajio for products."""
+        """Search Ajio using their internal API endpoint."""
         import urllib.parse
         results: list[ProductData] = []
-
+        
         encoded_query = urllib.parse.quote_plus(query)
-        search_url = f"https://www.ajio.com/search/?text={encoded_query}"
-        soup = self.fetch_page(search_url)
-        if not soup:
-            return results
-
-        # Strategy 1: HTML cards
-        cards = soup.find_all('div', class_=lambda x: x and 'item' in x.lower())
-        for card in cards[:8]:
-            try:
-                link = card.find('a', href=True)
-                url = ""
-                if link and link['href']:
-                    href = link['href']
-                    url = href if href.startswith('http') else f"https://www.ajio.com{href}"
-
-                title_el = card.find(class_=lambda x: x and 'name' in x.lower())
-                title = self.clean_text(title_el.get_text()) if title_el else ""
-
-                price_el = card.find(class_=lambda x: x and 'price' in x.lower())
-                price = self.parse_price(price_el.get_text()) if price_el else None
-
-                img = card.find('img')
+        # Ajio Search API discovered via network research
+        api_url = f"https://www.ajio.com/api/search?text={encoded_query}&gridColumns=3&advS=false"
+        
+        try:
+            # Custom headers for Ajio API
+            headers = {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Referer': f"https://www.ajio.com/search/?text={encoded_query}"
+            }
+            data = self.fetch_json(api_url, headers=headers)
+            if not data or 'products' not in data:
+                return results
+                
+            for p in data.get('products', []):
+                title = p.get('name', '')
+                code = p.get('code', '')
+                
+                # Construct URL
+                url = f"https://www.ajio.com/p/{code}"
+                if p.get('url'):
+                    url = "https://www.ajio.com" + p['url']
+                
+                # Extract price
+                price_data = p.get('price', {})
+                price = price_data.get('value')
+                
+                # Image
                 image = ""
-                if img:
-                    image = img.get('src') or img.get('data-src') or ""
-                if image.startswith("//"):
-                    image = "https:" + image
-                image = self._fix_image_quality(image)
+                images = p.get('images', [])
+                if images:
+                    # Ajio image formats: product, superZoomPdp, etc.
+                    for img in images:
+                        if img.get('format') == 'product':
+                            image = img.get('url')
+                            break
+                    if not image:
+                        image = images[0].get('url')
+
+                if image:
+                    image = self._fix_image_quality(image)
 
                 if title and url:
                     results.append(ProductData(
                         title=title,
-                        price=price,
-                        image=image,
+                        price=float(price) if price else None,
+                        image=image or "",
                         store=Platform.AJIO,
                         url=url,
                         currency='INR'
                     ))
-            except Exception:
-                continue
-
+                if len(results) >= 8:
+                    break
+        except Exception as e:
+            logger.warning(f"Ajio API search failed: {e}")
+            
         return results
 
     def extract_rich(self, url: str):

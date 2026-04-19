@@ -204,6 +204,9 @@ class NykaaExtractor(BaseExtractor):
         if not soup:
             return results
 
+        # If query is for electronics, we should ignore accessories in results
+        is_electronics = any(x in query.lower() for x in ['iphone', 'galaxy', 'macbook', 'ipad', 's23', 's24', 'laptop', 'tablet'])
+
         links = soup.find_all('a', href=True)
         seen: set[str] = set()
         for link in links:
@@ -217,6 +220,13 @@ class NykaaExtractor(BaseExtractor):
 
             container = link.find_parent()
             title = self.clean_text(link.get_text()) if link.get_text() else ""
+            
+            # Noise filter for Nykaa accessories
+            if is_electronics:
+                title_lower = title.lower()
+                if any(x in title_lower for x in ['case', 'cover', 'pouch', 'protector', 'tempered', 'skin', 'stand', 'cable']):
+                    continue
+
             img = link.find('img')
             image = img.get('src') if img else ""
             price = None

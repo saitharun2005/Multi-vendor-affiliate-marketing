@@ -10,6 +10,7 @@ This service powers a filter-first shopping chat flow:
 
 import asyncio
 import hashlib
+import logging
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
@@ -46,6 +47,8 @@ SEARCH_EXTRACTORS = [
     NykaaExtractor(),
 ]
 
+logger = logging.getLogger(__name__)
+
 
 CATEGORY_KEYWORDS: Dict[str, Sequence[str]] = {
     "electronics": ("mobile", "phone", "iphone", "laptop", "tablet", "earbuds", "headphone", "tv", "camera"),
@@ -72,6 +75,15 @@ class ChatFilters:
 class AIShoppingService:
     _CHAT_CACHE: TTLCache = TTLCache(maxsize=300, ttl=180)
     _OPTIONS_CACHE: TTLCache = TTLCache(maxsize=1, ttl=600)
+    _VALID_PLATFORMS = {p.value for p in Platform if p != Platform.UNKNOWN}
+    _PLATFORM_ALIASES = {
+        "reliance_digital": Platform.RELIANCE_DIGITAL.value,
+        "reliance digital": Platform.RELIANCE_DIGITAL.value,
+        "reliance": Platform.RELIANCE_DIGITAL.value,
+        "tata cliq": Platform.TATA_CLIQ.value,
+        "tata-cliq": Platform.TATA_CLIQ.value,
+        "tata_cliq": Platform.TATA_CLIQ.value,
+    }
 
     @staticmethod
     def _clean_text(value: Optional[str]) -> str:
@@ -126,6 +138,33 @@ class AIShoppingService:
         }
         base = "|".join([f"{k}:{normalized[k]}" for k in sorted(normalized.keys())])
         return hashlib.md5(base.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _normalize_platform(platform_value: Any, allow_unknown: bool = False) -> Optional[str]:
+        if isinstance(platform_value, Platform):
+            candidate = platform_value.value
+        else:
+            candidate = AIShoppingService._clean_text(str(platform_value or ""))
+
+        if not candidate:
+            return Platform.UNKNOWN.value if allow_unknown else None
+
+        if candidate in AIShoppingService._VALID_PLATFORMS:
+            return candidate
+
+        alias = AIShoppingService._PLATFORM_ALIASES.get(candidate)
+        if alias:
+            return alias
+
+        collapsed = candidate.replace(" ", "").replace("-", "").replace("_", "")
+        if collapsed in AIShoppingService._VALID_PLATFORMS:
+            return collapsed
+
+        alias = AIShoppingService._PLATFORM_ALIASES.get(collapsed)
+        if alias:
+            return alias
+
+        return Platform.UNKNOWN.value if allow_unknown else None
 
     @staticmethod
     def _apply_price_filter(price: Optional[float], min_price: Optional[float], max_price: Optional[float]) -> bool:
@@ -194,7 +233,7 @@ class AIShoppingService:
     @staticmethod
     def _to_deal_from_web(product: ProductData, score: float) -> Dict[str, Any]:
         price_value = AIShoppingService._parse_price(product.price)
-        store = product.store.value if isinstance(product.store, Platform) else str(product.store)
+        store = AIShoppingService._normalize_platform(product.store, allow_unknown=True) or Platform.UNKNOWN.value
         digest = hashlib.md5((product.url or product.title).encode("utf-8")).hexdigest()[:12]
         return {
             "id": f"web-{store}-{digest}",
@@ -404,45 +443,53 @@ class AIShoppingService:
     async def _cache_web_results(supabase: Any, products: List[Dict[str, Any]]) -> None:
         # Cache only top 3 fallback records to avoid noisy writes.
         for item in products[:3]:
-            title = item.get("title")
-            image = item.get("image_url")
-            if not title or not image:
-                continue
-
-            fingerprint = ProductFingerprint.generate_fingerprint(title, image)
-            normalized_title = ProductFingerprint.normalize_title(title)
-
-            existing = supabase.table("products").select("id").eq("fingerprint", fingerprint).limit(1).execute()
-            if existing.data:
-                product_id = existing.data[0]["id"]
-            else:
-                created = supabase.table("products").insert(
-                    {
-                        "title": title,
-                        "normalized_title": normalized_title,
-                        "primary_image": image,
-                        "brand": ProductFingerprint.extract_brand(title),
-                        "category": ProductFingerprint.extract_category(title, item.get("platform", "unknown")),
-                        "fingerprint": fingerprint,
-                    }
-                ).execute()
-                if not created.data:
+            try:
+                title = item.get("title")
+                image = item.get("image_url")
+                if not title or not image:
                     continue
-                product_id = created.data[0]["id"]
 
-            price = AIShoppingService._parse_price(item.get("price"))
-            supabase.table("product_stores").upsert(
-                {
-                    "product_id": product_id,
-                    "platform": item.get("platform", "unknown"),
-                    "current_price": price,
-                    "currency": "INR",
-                    "is_available": True,
-                    "url": item.get("profit_link") or item.get("original_link") or "",
-                    "last_checked": datetime.utcnow().isoformat(),
-                },
-                on_conflict="product_id,platform",
-            ).execute()
+                normalized_platform = AIShoppingService._normalize_platform(item.get("platform"))
+                if not normalized_platform:
+                    logger.warning("Skipping cached web product due to invalid platform: %s", item.get("platform"))
+                    continue
+
+                fingerprint = ProductFingerprint.generate_fingerprint(title, image)
+                normalized_title = ProductFingerprint.normalize_title(title)
+
+                existing = supabase.table("products").select("id").eq("fingerprint", fingerprint).limit(1).execute()
+                if existing.data:
+                    product_id = existing.data[0]["id"]
+                else:
+                    created = supabase.table("products").insert(
+                        {
+                            "title": title,
+                            "normalized_title": normalized_title,
+                            "primary_image": image,
+                            "brand": ProductFingerprint.extract_brand(title),
+                            "category": ProductFingerprint.extract_category(title, normalized_platform),
+                            "fingerprint": fingerprint,
+                        }
+                    ).execute()
+                    if not created.data:
+                        continue
+                    product_id = created.data[0]["id"]
+
+                price = AIShoppingService._parse_price(item.get("price"))
+                supabase.table("product_stores").upsert(
+                    {
+                        "product_id": product_id,
+                        "platform": normalized_platform,
+                        "current_price": price,
+                        "currency": "INR",
+                        "is_available": True,
+                        "url": item.get("profit_link") or item.get("original_link") or "",
+                        "last_checked": datetime.utcnow().isoformat(),
+                    },
+                    on_conflict="product_id,platform",
+                ).execute()
+            except Exception as e:
+                logger.warning("Failed to cache web product result: %s", e)
 
     @staticmethod
     async def run_chat(supabase: Any, request_payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -504,7 +551,10 @@ class AIShoppingService:
             web_products = await AIShoppingService._search_web(filters)
             if web_products:
                 source = "web"
-                await AIShoppingService._cache_web_results(supabase, web_products)
+                try:
+                    await AIShoppingService._cache_web_results(supabase, web_products)
+                except Exception as e:
+                    logger.warning("Web cache write failed: %s", e)
 
         final_products = db_products or web_products
         response_text = await AIShoppingService._build_response_text(

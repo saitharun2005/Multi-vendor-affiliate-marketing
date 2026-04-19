@@ -358,50 +358,62 @@ class CromaExtractor(BaseExtractor):
         return self._normalize_title(title)
 
     def search(self, query: str) -> list[ProductData]:
+        """Search Croma using their internal API endpoint."""
         import urllib.parse
         results: list[ProductData] = []
-        encoded = urllib.parse.quote_plus(query)
-        search_url = f"https://www.croma.com/search/?text={encoded}"
-        soup = self.fetch_page(search_url)
-        if not soup:
-            return results
+        
+        # Internal API endpoint discovered via network research
+        encoded_query = urllib.parse.quote_plus(f"{query}:relevance")
+        api_url = f"https://api.croma.com/searchservices/v1/search?currentPage=0&query={encoded_query}&fields=FULL&channel=WEB&spellOpt=DEFAULT"
+        
+        try:
+            data = self.fetch_json(api_url)
+            if not data or 'products' not in data:
+                return results
+                
+            for p in data.get('products', []):
+                title = p.get('name') or p.get('title') or ""
+                code = p.get('code', '')
+                
+                # Construct URL
+                url = f"https://www.croma.com/p/{code}"
+                if p.get('url'):
+                    url = "https://www.croma.com" + p['url']
+                
+                # Extract price
+                price_val = None
+                price_data = p.get('price', {})
+                if isinstance(price_data, dict):
+                    price_val = price_data.get('value')
+                
+                # Image
+                # Priority: plpImage (used in listings) -> image -> images list
+                image = p.get('plpImage') or p.get('image') or ""
+                if not image and p.get('images'):
+                     for img in p.get('images'):
+                        if img.get('format') in ['product', 'superZoom', 'thumbnail']:
+                            image = img.get('url')
+                            break
+                     if not image:
+                        image = p.get('images')[0].get('url')
+                
+                if image and (image.startswith('/') or image.startswith('medias/')):
+                    image = "https://www.croma.com" + (image if image.startswith('/') else '/' + image)
 
-        links = soup.find_all('a', href=True)
-        seen: set[str] = set()
-        for link in links:
-            href = link['href']
-            if '/p/' not in href:
-                continue
-            url = href if href.startswith('http') else f"https://www.croma.com{href}"
-            if url in seen:
-                continue
-            seen.add(url)
-
-            container = link.find_parent()
-            title = self.clean_text(link.get_text()) if link.get_text() else ""
-            img = link.find('img')
-            image = img.get('src') if img else ""
-            price = None
-            if container:
-                match = re.search(r'(?:₹|Rs\.?)\s*(\d+(?:,\d+)?)', container.get_text())
-                if match:
-                    try:
-                        price = float(match.group(1).replace(',', ''))
-                    except Exception:
-                        price = None
-
-            if title and url:
-                results.append(ProductData(
-                    title=title,
-                    price=price,
-                    image=image or "",
-                    store=Platform.CROMA,
-                    url=url,
-                    currency='INR'
-                ))
-            if len(results) >= 8:
-                break
-
+                if title and url:
+                    results.append(ProductData(
+                        title=title,
+                        price=float(price_val) if price_val else None,
+                        image=image or "",
+                        store=Platform.CROMA,
+                        url=url,
+                        currency='INR'
+                    ))
+                if len(results) >= 8:
+                    break
+        except Exception as e:
+            logger.warning(f"Croma API search failed: {e}")
+            
         return results
 
     def extract_rich(self, url: str):

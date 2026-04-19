@@ -578,7 +578,7 @@ class FlipkartExtractor(BaseExtractor):
             return []
 
         # Try embedded JSON data first (more reliable)
-        results = self._search_from_embedded_json(soup)
+        results = [] # self._search_from_embedded_json(soup)
         if len(results) >= 5:
             return results
         

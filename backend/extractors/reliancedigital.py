@@ -305,66 +305,56 @@ class RelianceDigitalExtractor(BaseExtractor):
         return results
 
     def search(self, query: str) -> list[ProductData]:
+        """Search Reliance Digital using direct HTML scraping (via impersonation)."""
         import urllib.parse
-        encoded = urllib.parse.quote_plus(query)
-        search_url = f"https://www.reliancedigital.in/search?q={encoded}"
+        results: list[ProductData] = []
+        
+        encoded_query = urllib.parse.quote_plus(query)
+        search_url = f"https://www.reliancedigital.in/search?q={encoded_query}:relevance"
+        
+        # We use fetch_page which already handles curl_cffi impersonation
         soup = self.fetch_page(search_url)
         if not soup:
-            return []
-
-        results: list[ProductData] = self._search_from_embedded_json(soup)
-        if len(results) >= 5:
+            return results
+            
+        # Strategy: Reliance stores product data in a specific div structure or script tag
+        # We can also attempt to find embedded JSON if HTML is a shell
+        results = self._search_from_embedded_json(soup)
+        if results:
             return results
 
-        links = soup.find_all('a', href=True)
-        seen: set[str] = {p.url.lower() for p in results if p.url}
-        for link in links:
-            href = link['href']
-            if '/p/' not in href:
-                continue
-            url = href if href.startswith('http') else f"https://www.reliancedigital.in{href}"
-            if url in seen:
-                continue
-            seen.add(url)
-
-            container = link.find_parent()
-            title = self.clean_text(link.get_text()) if link.get_text() else ""
-            if not title:
-                title = self.clean_text(link.get('title') or link.get('aria-label') or "")
-            img = link.find('img')
-            image = ""
-            if img:
+        # Fallback: Scrape regular card elements
+        items = soup.find_all('li', class_=lambda x: x and 'product' in x.lower())
+        for item in items[:10]:
+            try:
+                link = item.find('a', href=True)
+                if not link: continue
+                
+                url = link['href']
+                if not url.startswith('http'):
+                    url = "https://www.reliancedigital.in" + url
+                
+                title = self.clean_text(item.find('p', class_=lambda x: x and 'title' in x.lower()).get_text())
+                
+                price_el = item.find(class_=lambda x: x and 'price' in x.lower())
+                price = self.parse_price(price_el.get_text()) if price_el else None
+                
+                img = item.find('img')
                 image = img.get('data-src') or img.get('src') or ""
-                if not image:
-                    srcset = img.get('data-srcset') or img.get('srcset') or ""
-                    if srcset:
-                        image = srcset.split(',')[-1].split()[0]
-            if image.startswith('//'):
-                image = 'https:' + image
-            elif image.startswith('/'):
-                image = 'https://www.reliancedigital.in' + image
-            if not title and img:
-                title = self.clean_text(img.get('alt') or img.get('title') or "")
-            price = None
-            if container:
-                match = re.search(r'(?:₹|Rs\.?)\s*(\d+(?:,\d+)?)', container.get_text())
-                if match:
-                    try:
-                        price = float(match.group(1).replace(',', ''))
-                    except Exception:
-                        price = None
+                if image.startswith('/'):
+                    image = "https://www.reliancedigital.in" + image
 
-            if title and url:
-                results.append(ProductData(
-                    title=title,
-                    price=price,
-                    image=image or "",
-                    store=Platform.RELIANCE_DIGITAL,
-                    url=url,
-                    currency='INR'
-                ))
-            if len(results) >= 8:
-                break
+                if title and url:
+                    results.append(ProductData(
+                        title=title,
+                        price=price,
+                        image=image,
+                        store=Platform.RELIANCE_DIGITAL,
+                        url=url,
+                        currency='INR'
+                    ))
+            except Exception:
+                continue
 
         return results
 

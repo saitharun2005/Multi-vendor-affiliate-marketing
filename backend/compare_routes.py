@@ -18,10 +18,9 @@ logger = logging.getLogger(__name__)
 search_extractors = [
     AmazonExtractor(),
     FlipkartExtractor(),
-    MyntraExtractor(),
-    AjioExtractor(),
     CromaExtractor(),
     RelianceDigitalExtractor(),
+    AjioExtractor(),
     TataCliqExtractor(),
     NykaaExtractor(),
 ]
@@ -275,7 +274,7 @@ def _build_query_variants(query: str, simplified_query: str, core_query: str) ->
         for q in expanded_core:
             add(q)
 
-    return variants
+    return variants[:2]  # Limit to max 2 queries to avoid massive thread pool lockups
 
 @router.post("/", response_model=List[ProductData])
 async def compare_products(request: CompareRequest):
@@ -337,11 +336,11 @@ async def compare_products(request: CompareRequest):
     all_products = list(deduped.values())
 
     # Filter by similarity for accuracy (fallback to a slightly lower threshold if needed)
-    scored = _filter_and_score(all_products, query_norms, query_norm, min_score=0.75)
+    scored = _filter_and_score(all_products, query_norms, query_norm, min_score=0.35)
     if not scored and simplified_norm and simplified_norm != query_norm:
-        scored = _filter_and_score(all_products, [simplified_norm, core_norm], query_norm, min_score=0.7)
+        scored = _filter_and_score(all_products, [simplified_norm, core_norm], query_norm, min_score=0.30)
     if not scored and core_norm and core_norm != simplified_norm:
-        scored = _filter_and_score(all_products, [core_norm], core_norm, min_score=0.68)
+        scored = _filter_and_score(all_products, [core_norm], core_norm, min_score=0.25)
 
     # Keep top matches per store to reduce noise
     per_store: dict[str, List[tuple[float, ProductData]]] = {}
@@ -361,12 +360,31 @@ async def compare_products(request: CompareRequest):
         p.price or 1e12
     ))
 
-    # Inject Affiliate Links in parallel
+    # Inject Affiliate Links and Enrich details if missing
     async def enrich(p: ProductData) -> ProductData:
+        # Generate affiliate link
         p.url = await AffiliateService.generate_profit_link(p.url)
+        
+        # If price/image missing (discovery search results), try quick enrichment
+        if p.price is None or not p.image:
+            try:
+                # Identify corresponding extractor
+                ext_name = p.store.value.lower().replace("_", "")
+                ext = next((e for e in search_extractors if e.__class__.__name__.lower().startswith(ext_name)), None)
+                if ext:
+                    # Fetch real details - use to_thread because extract is sync
+                    # Add timeout to enrichment to prevent hanging
+                    res = await asyncio.wait_for(asyncio.to_thread(ext.extract, p.url), timeout=5.0)
+                    if res:
+                        p.price = res.price if res.price else p.price
+                        p.image = res.image if res.image else p.image
+                        p.title = res.title if res.title else p.title
+            except Exception as e:
+                logger.debug(f"Enrichment skipped for {p.url}: {e}")
         return p
 
-    enriched = await asyncio.gather(*[enrich(p) for p in filtered])
+    # Process enrichment in parallel for the final filtered set (limit to 10 entries for speed)
+    enriched = await asyncio.gather(*[enrich(p) for p in filtered[:10]])
 
     logger.info(f"Found {len(enriched)} results for '{query}'")
     return enriched

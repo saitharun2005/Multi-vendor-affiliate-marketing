@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     enable_price_history_db: bool = False
     
     # CORS
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "*"
     
     # User Agent for scraping
     user_agent: str = (
